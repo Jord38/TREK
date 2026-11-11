@@ -30,6 +30,7 @@ import { UnsplashModule } from '../unsplash/unsplash.module';
 import { PlaceOriginsService } from './place-origins.service';
 import { PlacesListImportService } from './places-list-import.service';
 import { PlacesListPreviewService } from './places-list-preview.service';
+import { PlacesStorageRefsService } from './places-storage-refs.service';
 import { PlacesController } from './places.controller';
 import { PlacesMcp } from './places.mcp';
 import { PlacesRpc } from './places.rpc';
@@ -114,6 +115,7 @@ import { MulterModule } from '@nestjs/platform-express';
     PlacesMcp,
     PlacesRpc,
     PlaceOriginsService,
+    PlacesStorageRefsService,
   ],
   // The origin bookkeeping too: the booking import writes places as well.
   exports: [PlacesService, PlaceOriginsService],

@@ -17,6 +17,7 @@ import React, { type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from '../../i18n';
 import { useAuthStore } from '../../store/authStore';
+import { donationsShown } from '../../utils/donations';
 import { fs } from '../shared/DialogShell';
 import Section from './Section';
 import { StatusPill } from './settingsKit';
@@ -120,7 +121,7 @@ function WhatsNewTile() {
   );
 }
 
-const DATAFOREST_HREF = 'https://cloud.dataforest.net/?mtm_campaign=trek';
+const DATAFOREST_HREF = 'https://cloud.dataforest.net/en?mtm_campaign=trek';
 const DATAFOREST_NAME = 'dataforest cloud';
 const DATAFOREST = '#02C382'; // theme-lint-disable: brand colour (dataforest cloud)
 
@@ -271,20 +272,25 @@ export default function AboutTab({ appVersion, build }: Props): React.ReactEleme
           not the part being trimmed here. */}
       {!managed && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <LinkTile
-            href="https://ko-fi.com/mauriceboe"
-            color={BRAND.kofi}
-            icon={<Coffee size={19} />}
-            title="Ko-fi"
-            hint={t('admin.github.support')}
-          />
-          <LinkTile
-            href="https://buymeacoffee.com/mauriceboe"
-            color={BRAND.bmac}
-            icon={<Heart size={19} />}
-            title="Buy Me a Coffee"
-            hint={t('admin.github.support')}
-          />
+          {/* Not in the native apps, whose store rules allow no outside payment links. */}
+          {donationsShown() && (
+            <>
+              <LinkTile
+                href="https://ko-fi.com/mauriceboe"
+                color={BRAND.kofi}
+                icon={<Coffee size={19} />}
+                title="Ko-fi"
+                hint={t('admin.github.support')}
+              />
+              <LinkTile
+                href="https://buymeacoffee.com/mauriceboe"
+                color={BRAND.bmac}
+                icon={<Heart size={19} />}
+                title="Buy Me a Coffee"
+                hint={t('admin.github.support')}
+              />
+            </>
+          )}
           <LinkTile
             href="https://discord.gg/NhZBDSd4qW"
             color={BRAND.discord}

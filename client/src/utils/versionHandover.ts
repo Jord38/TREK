@@ -17,6 +17,7 @@
  * version and session.
  */
 
+import { browserSignInRunning } from '../native/browserSignInFlag'
 import { reloadFresh } from './chunkReload'
 import { currentController, servingWorker } from './serviceWorkerShell'
 
@@ -220,6 +221,9 @@ export async function reconcileAppVersion(reported: unknown, reportedBuild?: unk
   // The marker, the reload guard and the handover all work on this: the build
   // name where there is one, so a new build of the same version counts as new.
   const version = releaseIdentity(reportedVersion, build)
+  // The app's sign-in runs in this browser: a reload now could land on an older
+  // version's worker that a tab still open keeps alive (native/browserSignInFlag).
+  if (browserSignInRunning()) return
 
   let storedVersion: string | null
   try {

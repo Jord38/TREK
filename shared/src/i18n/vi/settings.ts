@@ -88,6 +88,10 @@ const settings: TranslationStrings = {
   'settings.timeFormat': 'Định dạng thời gian',
   'settings.weekStart': 'Tuần bắt đầu vào',
   'settings.weekStartHint': 'Ngày đầu tuần trong mọi bộ chọn ngày. Vacay có cài đặt riêng.',
+  'settings.dateFormat': 'Định dạng ngày',
+  'settings.dateFormatHint':
+    'Cách viết ngày trong mọi trường ngày và danh sách. Ngày có tên tháng vẫn giữ cách viết theo ngôn ngữ của bạn.',
+  'settings.dateFormatAuto': 'Tự động',
   'settings.preferredNavApp': 'Mở địa điểm bằng',
   'settings.preferredNavAppAsk': 'Hỏi mỗi lần',
   'settings.preferredNavAppHint':
@@ -669,6 +673,9 @@ const settings: TranslationStrings = {
   'whatsNew.kind.added': 'Đã thêm',
   'whatsNew.kind.changed': 'Đã thay đổi',
   'whatsNew.kind.fixed': 'Đã sửa',
+  'settings.offline.tileStore.title': 'Ô bản đồ đã xem',
+  'settings.offline.tileStore.usage': '{used} trên {limit} trên thiết bị này, lưu tối đa 30 ngày',
+  'settings.offline.tileStore.clear': 'Xóa',
 };
 
 export default settings;

@@ -86,6 +86,10 @@ const settings: TranslationStrings = {
   'settings.timeFormat': 'Формат времени',
   'settings.weekStart': 'Неделя начинается с',
   'settings.weekStartHint': 'Первый день недели во всех выборах даты. У Vacay своя настройка.',
+  'settings.dateFormat': 'Формат даты',
+  'settings.dateFormatHint':
+    'Как записываются даты во всех полях даты и списках. Даты с названием месяца сохраняют написание вашего языка.',
+  'settings.dateFormatAuto': 'Автоматически',
   'settings.preferredNavApp': 'Открывать места в',
   'settings.preferredNavAppAsk': 'Спрашивать каждый раз',
   'settings.preferredNavAppHint':
@@ -698,6 +702,9 @@ const settings: TranslationStrings = {
   'whatsNew.kind.added': 'Добавлено',
   'whatsNew.kind.changed': 'Изменено',
   'whatsNew.kind.fixed': 'Исправлено',
+  'settings.offline.tileStore.title': 'Просмотренные тайлы карты',
+  'settings.offline.tileStore.usage': '{used} из {limit} на этом устройстве, хранятся до 30 дней',
+  'settings.offline.tileStore.clear': 'Очистить',
 };
 
 export default settings;

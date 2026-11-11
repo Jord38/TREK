@@ -87,6 +87,10 @@ const settings: TranslationStrings = {
   'settings.timeFormat': 'Saat Biçimi',
   'settings.weekStart': 'Hafta başlangıcı',
   'settings.weekStartHint': "Tüm tarih seçicilerde haftanın ilk günü. Vacay'in kendi ayarı vardır.",
+  'settings.dateFormat': 'Tarih Biçimi',
+  'settings.dateFormatHint':
+    'Tarihlerin tüm tarih alanlarında ve listelerde nasıl yazıldığı. Ay adı içeren tarihler dilinizin ifadesini korur.',
+  'settings.dateFormatAuto': 'Otomatik',
   'settings.preferredNavApp': 'Yerleri şurada aç',
   'settings.preferredNavAppAsk': 'Her seferinde sor',
   'settings.preferredNavAppHint':
@@ -675,6 +679,9 @@ const settings: TranslationStrings = {
   'whatsNew.kind.added': 'Eklendi',
   'whatsNew.kind.changed': 'Değiştirildi',
   'whatsNew.kind.fixed': 'Düzeltildi',
+  'settings.offline.tileStore.title': 'Görüntülenen harita karoları',
+  'settings.offline.tileStore.usage': 'Bu cihazda {limit} içinden {used}, 30 güne kadar saklanır',
+  'settings.offline.tileStore.clear': 'Temizle',
 };
 
 export default settings;

@@ -92,6 +92,10 @@ const settings: TranslationStrings = {
   'settings.timeFormat': 'Μορφή Ώρας',
   'settings.weekStart': 'Η εβδομάδα ξεκινά την',
   'settings.weekStartHint': 'Πρώτη ημέρα της εβδομάδας σε κάθε επιλογέα ημερομηνίας. Το Vacay έχει δική του ρύθμιση.',
+  'settings.dateFormat': 'Μορφή Ημερομηνίας',
+  'settings.dateFormatHint':
+    'Πώς γράφονται οι ημερομηνίες σε κάθε πεδίο ημερομηνίας και λίστα. Οι ημερομηνίες με όνομα μήνα διατηρούν τη διατύπωση της γλώσσας σας.',
+  'settings.dateFormatAuto': 'Αυτόματο',
   'settings.preferredNavApp': 'Άνοιγμα τοποθεσιών σε',
   'settings.preferredNavAppAsk': 'Ερώτηση κάθε φορά',
   'settings.preferredNavAppHint':
@@ -696,6 +700,9 @@ const settings: TranslationStrings = {
   'whatsNew.kind.added': 'Προστέθηκε',
   'whatsNew.kind.changed': 'Άλλαξε',
   'whatsNew.kind.fixed': 'Διορθώθηκε',
+  'settings.offline.tileStore.title': 'Πλακίδια χάρτη που προβλήθηκαν',
+  'settings.offline.tileStore.usage': '{used} από {limit} σε αυτή τη συσκευή, φυλάσσονται έως 30 ημέρες',
+  'settings.offline.tileStore.clear': 'Εκκαθάριση',
 };
 
 export default settings;

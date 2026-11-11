@@ -3,6 +3,7 @@ import { Bug, BookOpen, Coffee, ExternalLink, Heart, Info, Lightbulb, Sparkles }
 import type { LucideIcon } from 'lucide-react'
 import { useTranslation } from '../../../i18n'
 import { MSetCard } from './MSettingsUi'
+import { withoutDonationsInApp } from '../../../utils/donations'
 
 interface AboutLink {
   /** An in-app route; links without it are outbound and open in a new tab. */
@@ -22,12 +23,14 @@ export default function MSettingsAbout({ appVersion, build }: { appVersion: stri
 
   const links: AboutLink[] = [
     { to: '/whats-new', icon: Sparkles, title: t('whatsNew.title'), sub: t('whatsNew.hint') },
-    { href: 'https://ko-fi.com/mauriceboe', icon: Coffee, title: 'Ko-fi', sub: t('admin.github.support') },
-    { href: 'https://buymeacoffee.com/mauriceboe', icon: Heart, title: 'Buy Me a Coffee', sub: t('admin.github.support') },
-    { href: 'https://discord.gg/NhZBDSd4qW', icon: Heart, title: 'Discord', sub: 'Join the community' },
-    { href: 'https://github.com/liketrek/TREK/issues/new?template=bug_report.yml', icon: Bug, title: t('settings.about.reportBug'), sub: t('settings.about.reportBugHint') },
-    { href: 'https://github.com/liketrek/TREK/discussions/new?category=feature-requests', icon: Lightbulb, title: t('settings.about.featureRequest'), sub: t('settings.about.featureRequestHint') },
-    { href: 'https://github.com/liketrek/TREK/wiki', icon: BookOpen, title: 'Wiki', sub: t('settings.about.wikiHint') },
+    ...withoutDonationsInApp([
+      { href: 'https://ko-fi.com/mauriceboe', icon: Coffee, title: 'Ko-fi', sub: t('admin.github.support') },
+      { href: 'https://buymeacoffee.com/mauriceboe', icon: Heart, title: 'Buy Me a Coffee', sub: t('admin.github.support') },
+      { href: 'https://discord.gg/NhZBDSd4qW', icon: Heart, title: 'Discord', sub: 'Join the community' },
+      { href: 'https://github.com/liketrek/TREK/issues/new?template=bug_report.yml', icon: Bug, title: t('settings.about.reportBug'), sub: t('settings.about.reportBugHint') },
+      { href: 'https://github.com/liketrek/TREK/discussions/new?category=feature-requests', icon: Lightbulb, title: t('settings.about.featureRequest'), sub: t('settings.about.featureRequestHint') },
+      { href: 'https://github.com/liketrek/TREK/wiki', icon: BookOpen, title: 'Wiki', sub: t('settings.about.wikiHint') },
+    ]),
   ]
 
   return (

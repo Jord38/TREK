@@ -1,4 +1,4 @@
-// FE-PAGE-COLL-001 to FE-PAGE-COLL-095
+// FE-PAGE-COLL-001 to FE-PAGE-COLL-096
 // The Collections page hook. The collection store is replaced by a fixture so
 // every handler/branch can be driven directly; the categories request goes
 // through MSW, and the websocket module is already mocked in tests/setup.ts.
@@ -422,6 +422,19 @@ describe('useCollections — derived place lists', () => {
     const { result } = await setup()
     expect(result.current.categoryOptions).toEqual([{ id: 3, name: 'Food', color: '#f00', icon: 'utensils', count: 1 }])
     expect(result.current.labelOptions.map(l => [l.id, l.count])).toEqual([[50, 1], [51, 1]])
+  })
+
+  it('FE-PAGE-COLL-096: a category a place has only as an extra is offered, named from the central categories', async () => {
+    server.use(http.get('/api/categories', () => HttpResponse.json({ categories: [
+      { id: 3, name: 'Food', color: '#f00', icon: 'utensils' },
+      { id: 9, name: 'Cars', color: '#00f', icon: 'car' },
+    ] })))
+    store.places = [...store.places, place({ id: 4, name: 'Garage', extra_category_ids: [9] })]
+    const { result } = await setup()
+    expect(result.current.categoryOptions).toEqual([
+      { id: 9, name: 'Cars', color: '#00f', icon: 'car', count: 1 },
+      { id: 3, name: 'Food', color: '#f00', icon: 'utensils', count: 1 },
+    ])
   })
 
   it('FE-PAGE-COLL-026: allVisibleSelected only once every visible place is selected', async () => {

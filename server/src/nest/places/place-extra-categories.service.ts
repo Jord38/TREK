@@ -27,16 +27,18 @@ export class PlaceExtraCategoriesService {
    * Applies `change` to the place's extras next to `mainCategoryId`, the main
    * category the place has once this write is done. An id that names no
    * category (a stale offline replay, a typo from the assistant) drops out
-   * rather than failing the write on its foreign key. The caller holds the
-   * transaction.
+   * rather than failing the write on its foreign key. The main may arrive as a
+   * string: the open create and update bodies carry what the place form holds.
+   * The caller holds the transaction.
    */
-  async write(placeId: number, mainCategoryId: number | null, change?: ExtraCategoryChange): Promise<void> {
+  async write(placeId: number, mainCategoryId: number | string | null, change?: ExtraCategoryChange): Promise<void> {
+    const main = mainCategoryId == null || mainCategoryId === '' ? null : Number(mainCategoryId);
     const current = (await this.byPlaceIds([placeId]))[placeId] ?? [];
     const known =
       change && change.mode !== 'remove'
         ? { mode: change.mode, ids: await this.categoriesRepo.existingIds([...change.ids]) }
         : change;
-    const next = nextExtraCategoryIds(current, mainCategoryId, known);
+    const next = nextExtraCategoryIds(current, main, known);
     if (next.length === current.length && next.every((id, i) => id === current[i])) return;
     await this.categoriesRepo.deletePlaceExtras(placeId);
     await this.categoriesRepo.insertPlaceExtras(placeId, next);

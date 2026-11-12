@@ -1,4 +1,4 @@
-// FE-PLANNER-PLACEFORM-128 to FE-PLANNER-PLACEFORM-130: the extra categories in the desktop dialog.
+// FE-PLANNER-PLACEFORM-128 to FE-PLANNER-PLACEFORM-131: the extra categories in the desktop dialog.
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -70,5 +70,19 @@ describe('PlaceFormModal, the extra categories', () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ category_id: '7', extra_category_ids: [9] }));
+  });
+
+  it('FE-PLANNER-PLACEFORM-131: a place without the extras field saves no extras key, so its extras stay as they are', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const place = buildPlace({ id: 73, name: 'Daikoku', category_id: 1 });
+    render(<PlaceFormModal {...placeFormProps} categories={CATEGORIES} place={place} onSave={onSave} />);
+
+    await user.type(screen.getByLabelText('Notes'), 'Open late');
+    await user.click(screen.getByRole('button', { name: /^Update$/i }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ notes: 'Open late' }));
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('extra_category_ids');
   });
 });

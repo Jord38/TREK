@@ -274,6 +274,22 @@ describe('Places e2e (real auth guard + temp SQLite)', () => {
     expect(await extrasOf(2)).toEqual([nature, onsen]);
   });
 
+  it('PUT :id with the main category as a string, as the place form sends it, still drops it from the extras', async () => {
+    const cars = (await makeCategory(orm, { name: 'Cars' })).id;
+    const food = (await makeCategory(orm, { name: 'Food' })).id;
+    await insertRow(orm, Places, { id: 1, trip: 5, name: 'Daikoku PA' });
+
+    const res = await request(server)
+      .put('/api/trips/5/places/1')
+      .set('Cookie', sessionCookie(1))
+      .send({ category_id: String(cars), extra_category_ids: [cars, food] });
+
+    expect(res.status).toBe(200);
+    const got = await request(server).get('/api/trips/5/places/1').set('Cookie', sessionCookie(1));
+    expect(got.body.place.category_id).toBe(cars);
+    expect(got.body.place.extra_category_ids).toEqual([food]);
+  });
+
   it('bulk-update: an unknown extra_category_mode is a 400', async () => {
     const cars = (await makeCategory(orm, { name: 'Cars' })).id;
     await insertRow(orm, Places, { id: 1, trip: 5, name: 'Daikoku PA' });

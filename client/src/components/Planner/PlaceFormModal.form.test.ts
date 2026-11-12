@@ -46,7 +46,6 @@ describe('placeEditForm', () => {
       lat: '48.86',
       lng: '2.33',
       category_id: '4',
-      extra_category_ids: [],
       place_time: '14:00',
       end_time: '',
       notes: 'Bring water',

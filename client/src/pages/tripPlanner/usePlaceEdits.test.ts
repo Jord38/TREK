@@ -1,4 +1,4 @@
-// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-024
+// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-025
 //
 // Writes to the trip's places, driven straight through usePlaceEdits. The store holds
 // the places and day lists the delete and category handlers capture for their undo,
@@ -522,6 +522,23 @@ describe('usePlaceEdits', () => {
     await act(async () => { await lastUndo()() })
 
     expect(actions.updatePlacesMany.mock.calls).toStrictEqual([[42, [1], { extra_category_ids: [] }]])
+  })
+
+  it('FE-TP-PLACEEDITS-025: undoing a delete gives the place back its extras, and a place cached without them none', async () => {
+    useTripStore.setState({ places: [{ ...lake, extra_category_ids: [7] }, castle] })
+    const { result } = renderEdits()
+    act(() => { result.current.setDeletePlaceId(1) })
+
+    await act(async () => { await result.current.confirmDeletePlace() })
+    await act(async () => { await lastUndo()() })
+    expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Lake', extra_category_ids: [7] }))
+
+    actions.addPlace.mockClear()
+    await act(async () => { await result.current.confirmDeletePlaces([2]) })
+    await act(async () => { await lastUndo()() })
+    expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ name: 'Castle' }))
+    const [, restored] = actions.addPlace.mock.lastCall as unknown as [number, object]
+    expect(restored).not.toHaveProperty('extra_category_ids')
   })
 
   it('FE-TP-PLACEEDITS-017: offline, a save with new files is refused before anything is written', async () => {

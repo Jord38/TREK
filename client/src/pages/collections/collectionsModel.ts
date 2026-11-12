@@ -1,4 +1,4 @@
-import type { CollectionPlace, CollectionLabel } from '@trek/shared'
+import type { Category, CollectionPlace, CollectionLabel } from '@trek/shared'
 import type { StatusFilter, CollectionSortMode } from '../../store/collectionStore'
 
 /**
@@ -62,14 +62,26 @@ export function statusCounts(places: CollectionPlace[]): Record<StatusFilter, nu
 
 export interface CategoryOption { id: number; name: string; color: string | null; icon: string | null; count: number }
 
-/** Distinct categories actually present across the given places, with counts. */
-export function presentCategories(places: CollectionPlace[]): CategoryOption[] {
+/**
+ * Distinct categories the given places are in, main or extra, each counted as the category
+ * filter returns it: every place in it once. An extra is only an id on the place, so it is
+ * named from the instance-wide `palette`; a category nothing names is left out.
+ */
+export function presentCategories(
+  places: CollectionPlace[],
+  palette: readonly Pick<Category, 'id' | 'name' | 'color' | 'icon'>[] = [],
+): CategoryOption[] {
+  const named = new Map(palette.map(c => [c.id, c]))
   const byId = new Map<number, CategoryOption>()
   for (const p of places) {
-    if (!p || p.category_id == null || !p.category) continue
-    const existing = byId.get(p.category_id)
-    if (existing) existing.count += 1
-    else byId.set(p.category_id, { id: p.category_id, name: p.category.name, color: p.category.color ?? null, icon: p.category.icon ?? null, count: 1 })
+    if (!p) continue
+    for (const id of new Set([...(p.category_id != null ? [p.category_id] : []), ...(p.extra_category_ids ?? [])])) {
+      const category = (id === p.category_id ? p.category : null) ?? named.get(id)
+      if (!category) continue
+      const existing = byId.get(id)
+      if (existing) existing.count += 1
+      else byId.set(id, { id, name: category.name, color: category.color ?? null, icon: category.icon ?? null, count: 1 })
+    }
   }
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
 }

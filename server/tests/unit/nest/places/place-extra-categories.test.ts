@@ -7,6 +7,7 @@ import { Categories } from '../../../../src/db/entities/Categories.entity';
 import { Places } from '../../../../src/db/entities/Places.entity';
 import { CategoriesRepository } from '../../../../src/db/repositories/Categories.repository';
 import { isUpdateConflict } from '../../../../src/nest/common/conflictResult';
+import { PlaceExtraCategoriesService } from '../../../../src/nest/places/place-extra-categories.service';
 import type { PlaceUpdateInput } from '../../../../src/nest/places/place-inputs';
 import { PlacesModule } from '../../../../src/nest/places/places.module';
 import { PlacesService } from '../../../../src/nest/places/places.service';
@@ -175,5 +176,14 @@ describe('PlacesService: extra categories', () => {
 
     expect(await countRows(orm, Places, { trip: tripId })).toBe(0);
     spy.mockRestore();
+  });
+
+  it('PLACE-EXTRA-010: write drops a main category given as a string, as an open body carries it', async () => {
+    const { tripId, trip, attraction, cars, nature } = await seed();
+    const daikoku = await placeIn(tripId, 'Daikoku PA', attraction);
+
+    await t.get(PlaceExtraCategoriesService).write(daikoku, String(cars), { mode: 'replace', ids: [cars, nature] });
+
+    expect(await extrasOf(trip, daikoku)).toEqual([nature]);
   });
 });

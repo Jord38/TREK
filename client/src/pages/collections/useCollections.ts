@@ -250,7 +250,7 @@ export function useCollections() {
     [places, statusFilter, search, categoryFilter, isAllSaved, labelFilter, ratingFilter, sortMode],
   )
   // Categories actually present in this list, for the category filter dropdown.
-  const categoryOptions = useMemo(() => presentCategories(places), [places])
+  const categoryOptions = useMemo(() => presentCategories(places, categories), [places, categories])
   // The active list's labels (with per-label counts) for the filter + manager.
   const labelOptions = useMemo(() => presentLabels(labels, places), [labels, places])
   // Stable reference so the map doesn't tear down + rebuild every marker on each

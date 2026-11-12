@@ -52,6 +52,7 @@ function placeRestorePayload(place: Place): Partial<Place> & { name: string } {
     lng: place.lng,
     address: place.address,
     category_id: place.category_id,
+    ...(place.extra_category_ids ? { extra_category_ids: place.extra_category_ids } : {}),
     price: place.price,
     currency: place.currency,
     place_time: place.place_time,

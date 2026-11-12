@@ -21,6 +21,8 @@ import { UnsplashService } from '../unsplash/unsplash.service';
 import { PlacePhotoCacheService } from '../place-photos/place-photo-cache.service';
 import { type UpdateConflict, isUpdateConflict } from '../common/conflictResult';
 import { placeImageUrl } from './place-image';
+import type { PlaceCreateInput, PlaceUpdateInput } from './place-inputs';
+import { PlaceExtraCategoriesService } from './place-extra-categories.service';
 import { MAX_PLACE_IMAGE_SIZE, PLACE_IMAGE_EXTENSIONS } from '../common/place-image-upload';
 import { randomUUID } from 'node:crypto';
 import { JourneyDomainService } from '../journey/journey-domain.service';
@@ -81,36 +83,6 @@ type ImportedPlace = { id: number; route_geometry?: string | null; route_color?:
 
 export type { PreparedGpxPlace } from '../place-import/place-import.types';
 
-/** Fields accepted when creating a place. */
-export interface PlaceCreateInput {
-  name: string; description?: string; lat?: number; lng?: number; address?: string;
-  category_id?: number; price?: number; currency?: string;
-  place_time?: string; end_time?: string;
-  duration_minutes?: number; notes?: string; image_url?: string;
-  google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string; website?: string; phone?: string;
-  email?: string | null; opening_hours?: string | null;
-  /** What kind of stop this is on a drive (fuel, charging, rest_area, campsite); null for an ordinary place. */
-  stop_type?: string | null;
-  /** How full THIS stop fills the tank, 1-100; null to follow the traveller's own setting. */
-  fill_percent?: number | null;
-  transport_mode?: string; route_geometry?: string; route_color?: string; tags?: number[];
-}
-
-/** Fields accepted when patching a place. */
-export interface PlaceUpdateInput {
-  name?: string; description?: string; lat?: number; lng?: number; address?: string;
-  category_id?: number; price?: number; currency?: string;
-  place_time?: string; end_time?: string;
-  duration_minutes?: number; notes?: string; image_url?: string;
-  google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string; website?: string; phone?: string;
-  email?: string | null; opening_hours?: string | null;
-  /** What kind of stop this is on a drive (fuel, charging, rest_area, campsite); null for an ordinary place. */
-  stop_type?: string | null;
-  /** How full THIS stop fills the tank, 1-100; null to follow the traveller's own setting. */
-  fill_percent?: number | null;
-  transport_mode?: string; route_color?: string | null; tags?: number[];
-}
-
 /**
  * Places domain service — owns the place SQL, the GPX/KML/KMZ importers, the
  * Google/Naver list importers, the list-import enrichment, the Unsplash image
@@ -163,6 +135,7 @@ export class PlacesService {
     private readonly release: StorageReleaseService, // the images a change or a delete left unnamed (#2924)
     // Reading files and shared lists; this service only persists what it reads.
     private readonly placeImport: PlaceImportService,
+    private readonly extraCategories: PlaceExtraCategoriesService,
   ) {}
 
   /**
@@ -260,6 +233,7 @@ export class PlacesService {
 
     const placeIds = places.map(p => p.id);
     const tagsByPlaceId = await this.queryHelpers.loadTagsByPlaceIds(placeIds);
+    const extrasByPlaceId = await this.extraCategories.byPlaceIds(placeIds);
     const ratingsByPlaceId = await this.queryHelpers.loadRatingsByPlaceIds(placeIds);
 
     return places.map(p => ({
@@ -273,6 +247,7 @@ export class PlacesService {
         color: p.category_color,
         icon: p.category_icon,
       } : null,
+      extra_category_ids: extrasByPlaceId[p.id] ?? [],
       tags: tagsByPlaceId[p.id] || [],
       ratings: ratingsByPlaceId[p.id] || [],
       ...ratingAggregate(ratingsByPlaceId[p.id]),
@@ -313,7 +288,7 @@ export class PlacesService {
       place_time, end_time,
       duration_minutes, notes, image_url, google_place_id, google_ftid, osm_id, amap_poi_id, website, phone,
       email, opening_hours,
-      transport_mode, route_geometry, route_color, stop_type, fill_percent, tags = [],
+      transport_mode, route_geometry, route_color, stop_type, fill_percent, tags = [], extra_category_ids,
     } = body;
 
     // Rule 21 / M1 (Task 9 fix wave): `verifyTripAccess` now parses `tripId`
@@ -370,8 +345,11 @@ export class PlacesService {
         opening_hours: opening_hours || null,
       });
 
-      // PL5: the row and its tags are one write.
+      // PL5: the row, its tags and its extra categories are one write.
       if (tags && tags.length > 0) await this.tagsRepo.insertIgnore(id, await this.tagsOnTrip(tid, tags));
+      if (extra_category_ids) {
+        await this.extraCategories.write(id, category_id || null, { mode: 'replace', ids: extra_category_ids });
+      }
       return id;
     });
     return (await this.placesRepo.findWithTagsAndRatings(placeId))!; // PL6
@@ -461,8 +439,9 @@ export class PlacesService {
       place_time, end_time,
       duration_minutes, notes, image_url, google_place_id, google_ftid, osm_id, amap_poi_id, website, phone,
       email, opening_hours,
-      transport_mode, route_color, stop_type, fill_percent, tags,
+      transport_mode, route_color, stop_type, fill_percent, tags, extra_category_ids, extra_category_mode,
     } = body;
+    const mainCategoryId = category_id !== undefined ? category_id : existingPlace.category_id;
 
     // PL11 — ONE `nativeUpdate` with a typed full partial (the ruling): the
     // SQL `COALESCE(?, col)` keep-if-null semantics (name/currency/
@@ -480,7 +459,7 @@ export class PlacesService {
       lat: lat !== undefined ? lat : existingPlace.lat,
       lng: lng !== undefined ? lng : existingPlace.lng,
       address: address !== undefined ? address : existingPlace.address,
-      category_id: category_id !== undefined ? category_id : existingPlace.category_id,
+      category_id: mainCategoryId,
       price: price !== undefined ? price : existingPlace.price,
       // COALESCE(?, currency) — same fold as `name` above.
       currency: (currency || null) ?? existingPlace.currency,
@@ -516,6 +495,10 @@ export class PlacesService {
     if (tags !== undefined) {
       await this.tagsRepo.deleteForPlace(id); // PL12
       if (tags.length > 0) await this.tagsRepo.insertIgnore(id, await this.tagsOnTrip(tid, tags)); // PL13
+    }
+    if (category_id !== undefined || extra_category_ids !== undefined) {
+      const change = extra_category_ids && { mode: extra_category_mode ?? 'replace', ids: extra_category_ids };
+      await this.extraCategories.write(id, mainCategoryId ?? null, change);
     }
 
     // PL14; the image this write replaced (#1136), for the caller to release once the transaction committed.

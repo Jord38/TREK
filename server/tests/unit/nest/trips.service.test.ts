@@ -278,7 +278,7 @@ beforeAll(async () => {
   await createTestTripsRepo(testDb),
   await createTestBudgetItemsRepo(testDb),
   { releaseValues: async () => [] } as never, // StorageReleaseService
-  buildPlaceImportService(),
+  buildPlaceImportService(), { byPlaceIds: async () => ({}), write: async () => undefined } as never,
 );
   // SettingsService reads the trips a planner view may keep (#2639) through TripMembershipService,
   // which comes out of its own module instead of a constructor call here.

@@ -152,6 +152,7 @@ async function svc(searchNominatim: OsmClient['searchNominatim']): Promise<Place
     await createTestBudgetItemsRepo(testDb),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    { byPlaceIds: async () => ({}), write: async () => undefined } as never, // PlaceExtraCategoriesService
   );
 }
 

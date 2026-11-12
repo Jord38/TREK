@@ -32,7 +32,10 @@ import { makeBudgetItem } from '../../helpers/factories/budget';
 import { makeTripFile } from '../../helpers/factories/files';
 import { makeDayAssignment } from '../../helpers/factories/itinerary';
 import { linkTripToJourney } from '../../helpers/factories/journeys';
+import { addExtraCategories, makeCategory, makePlace } from '../../helpers/factories/places';
 import { countRows, findRow, findRows, insertRow, updateRows } from '../../helpers/factories/rows';
+import { makeTrip } from '../../helpers/factories/trips';
+import { makeUser } from '../../helpers/factories/users';
 import { FakeRealtimeService } from '../../helpers/fake-realtime';
 import { createMcpHarness, parseToolResult, parseResourceResult, type McpHarness } from '../../helpers/mcp-harness';
 import { bootTestApp } from '../../helpers/test-app';
@@ -1675,6 +1678,92 @@ describe('place tools and a website without a scheme (#2483)', () => {
           maxLength: 500,
         });
       }
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// extra categories beside the main one
+// ---------------------------------------------------------------------------
+
+describe('extra categories', () => {
+  /** A trip of the user's and three categories to file its places under. */
+  async function seedExtras() {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const attraction = (await makeCategory(orm, { name: 'Attraction' })).id;
+    const cars = (await makeCategory(orm, { name: 'Cars' })).id;
+    const onsen = (await makeCategory(orm, { name: 'Onsen' })).id;
+    return { userId: user.id, tripId: trip.id, attraction, cars, onsen };
+  }
+
+  /** The extra categories stored for the place, read off the table rather than out of the tool's echo. */
+  async function storedExtras(placeId: number): Promise<number[]> {
+    return (await orm.repo(Categories).listPlaceExtras([placeId])).map((row) => row.category_id);
+  }
+
+  it('MCP-PLACES-EXTRA-001: create_place stores extra_category_ids and returns them on the place', async () => {
+    const { userId, tripId, attraction, cars } = await seedExtras();
+
+    await withHarness(userId, async (h) => {
+      const result = await h.client.callTool({
+        name: 'create_place',
+        arguments: { tripId, name: 'Daikoku PA', category_id: attraction, extra_category_ids: [cars, attraction] },
+      });
+      const { place } = parseToolResult(result) as { place: { id: number; extra_category_ids: number[] } };
+      expect(place.extra_category_ids).toEqual([cars]);
+      expect(await storedExtras(place.id)).toEqual([cars]);
+    });
+  });
+
+  it('MCP-PLACES-EXTRA-002: update_place replaces the extras', async () => {
+    const { userId, tripId, attraction, cars, onsen } = await seedExtras();
+    const place = await makePlace(orm, tripId, { name: 'Daikoku PA', category: attraction });
+    await addExtraCategories(orm, place.id, [cars]);
+
+    await withHarness(userId, async (h) => {
+      const result = await h.client.callTool({
+        name: 'update_place',
+        arguments: { tripId, placeId: place.id, extra_category_ids: [onsen] },
+      });
+      const data = parseToolResult(result) as { place: { extra_category_ids: number[] } };
+      expect(data.place.extra_category_ids).toEqual([onsen]);
+    });
+    expect(await storedExtras(place.id)).toEqual([onsen]);
+  });
+
+  it('MCP-PLACES-EXTRA-003: bulk_update_places takes extra_category_ids with mode add as its only field', async () => {
+    const { userId, tripId, attraction, cars, onsen } = await seedExtras();
+    const daikoku = await makePlace(orm, tripId, { name: 'Daikoku PA', category: attraction });
+    const hakone = await makePlace(orm, tripId, { name: 'Hakone', category: attraction });
+    await addExtraCategories(orm, daikoku.id, [cars]);
+
+    await withHarness(userId, async (h) => {
+      const result = await h.client.callTool({
+        name: 'bulk_update_places',
+        arguments: {
+          tripId,
+          placeIds: [daikoku.id, hakone.id],
+          extra_category_ids: [onsen],
+          extra_category_mode: 'add',
+        },
+      });
+      expect(parseToolResult(result)).toEqual({ count: 2, updatedIds: [daikoku.id, hakone.id], skipped: 0 });
+    });
+    expect(await storedExtras(daikoku.id)).toEqual([cars, onsen]);
+    expect(await storedExtras(hakone.id)).toEqual([onsen]);
+  });
+
+  it('MCP-PLACES-EXTRA-004: list_places with category finds a place by its extra category', async () => {
+    const { userId, tripId, attraction, cars } = await seedExtras();
+    const daikoku = await makePlace(orm, tripId, { name: 'Daikoku PA', category: attraction });
+    await makePlace(orm, tripId, { name: 'Temple', category: attraction });
+    await addExtraCategories(orm, daikoku.id, [cars]);
+
+    await withHarness(userId, async (h) => {
+      const result = await h.client.callTool({ name: 'list_places', arguments: { tripId, category: String(cars) } });
+      const { places } = parseToolResult(result) as { places: { name: string; extra_category_ids: number[] }[] };
+      expect(places.map((p) => [p.name, p.extra_category_ids])).toEqual([['Daikoku PA', [cars]]]);
     });
   });
 });

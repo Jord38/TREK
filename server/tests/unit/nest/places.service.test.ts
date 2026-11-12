@@ -158,7 +158,7 @@ async function makePlacesService(
   await createTestTripsRepo(testDb),
   await createTestBudgetItemsRepo(testDb),
   placesRelease,
-    buildPlaceImportService(),
+    buildPlaceImportService(), { byPlaceIds: async () => ({}), write: async () => undefined } as never,
   );
 }
 

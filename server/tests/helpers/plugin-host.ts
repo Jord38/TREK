@@ -464,6 +464,7 @@ export async function createPluginRpcHostParts(
     await createTestBudgetItemsRepo(db),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    { byPlaceIds: async () => ({}), write: async () => undefined } as never, // PlaceExtraCategoriesService
   );
   // After places: copying saved places into a trip runs the places journey hook.
   const collections = new CollectionsService(

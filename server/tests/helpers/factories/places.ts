@@ -73,3 +73,8 @@ export async function makePlace(
 export async function tagPlace(orm: FactoryOrm, placeId: number, tagIds: number[]): Promise<void> {
   await inContext(orm, (em) => em.getRepository(Tags).insertIgnore(placeId, tagIds));
 }
+
+/** Files the place under the extra categories too; ones it already has are skipped. */
+export async function addExtraCategories(orm: FactoryOrm, placeId: number, categoryIds: number[]): Promise<void> {
+  await inContext(orm, (em) => em.getRepository(Categories).insertPlaceExtras(placeId, categoryIds));
+}

@@ -403,10 +403,15 @@ export class PlacesController {
     }
     // `category_id` may be a number or null (null clears it), so key presence —
     // not truthiness — is what signals there's something to change.
-    if (!('category_id' in body)) {
+    if (!('category_id' in body) && body.extra_category_ids === undefined) {
       throw new HttpException({ error: 'Provide at least one field to update' }, 400);
     }
-    const updated = await this.places.updateMany(tripId, ids, { category_id: body.category_id as number | null });
+    const { category_id, extra_category_ids, extra_category_mode } = body;
+    const updated = await this.places.updateMany(tripId, ids, {
+      category_id: category_id as number | null,
+      extra_category_ids,
+      extra_category_mode,
+    });
     for (const place of updated) {
       this.places.broadcast(tripId, 'place:updated', { place }, socketId);
       await this.places.onUpdated(place.id);

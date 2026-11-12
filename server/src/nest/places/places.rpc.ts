@@ -5,10 +5,10 @@ import type { PluginRpcContext } from '../../nest-rpc/rpc-kit/types';
 import { num, schemaMessage } from '../../nest-rpc/rpc-params';
 import { JourneyDomainService } from '../journey/journey-domain.service';
 import { RealtimeService } from '../realtime/realtime.service';
+import type { PlaceCreateInput, PlaceUpdateInput } from './place-inputs';
 import type { OriginWriter } from './place-origins.helpers';
 import { PlaceOriginsService } from './place-origins.service';
 import { PlacesService } from './places.service';
-import type { PlaceCreateInput, PlaceUpdateInput } from './places.service';
 import {
   placeCreateRequestSchema,
   placeImageUrlSchema,

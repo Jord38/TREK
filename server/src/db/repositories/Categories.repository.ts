@@ -1,4 +1,5 @@
 import type { Categories } from '../entities/Categories.entity';
+import type { DB } from '../kysely/db';
 import { toRow, type AssertRowKeys } from './_shared/rows';
 import { TrekRepository } from './_shared/trek-repository';
 
@@ -13,6 +14,13 @@ export interface CategoryRow {
 }
 
 const _categoryRowKeys: AssertRowKeys<CategoryRow, Categories> = true;
+
+/**
+ * `place_categories`, the extra categories a place is in beside its main
+ * `category_id`: a plain pivot with no entity of its own, so Kysely reaches it
+ * (`place_tags` in `TagsRepository` is the precedent).
+ */
+type PlaceCategoriesKyselyDB = Pick<DB, 'place_categories'>;
 
 export class CategoriesRepository extends TrekRepository<Categories> {
   /** `SELECT * FROM categories ORDER BY name ASC` */
@@ -142,5 +150,41 @@ export class CategoriesRepository extends TrekRepository<Categories> {
   /** `DELETE FROM categories WHERE id = ?`. Returns the affected row count. */
   async remove(id: number): Promise<number> {
     return this.nativeDelete({ id });
+  }
+
+  /** The ids out of `ids` that name a category, so a write can drop the ones that are gone. */
+  async existingIds(ids: number[]): Promise<number[]> {
+    if (ids.length === 0) return [];
+    const categories = await this.find({ id: { $in: ids } }, { fields: ['id'] });
+    return categories.map((category) => category.id);
+  }
+
+  /** The extra categories of each of the places, one pair per place and category, ordered by category. */
+  async listPlaceExtras(placeIds: number[]): Promise<{ place_id: number; category_id: number }[]> {
+    if (placeIds.length === 0) return [];
+    return await this.kysely<PlaceCategoriesKyselyDB>()
+      .selectFrom('place_categories')
+      .select(['place_id', 'category_id'])
+      .where('place_id', 'in', placeIds)
+      .orderBy('category_id')
+      .execute();
+  }
+
+  /** Files the place under the categories too; a pair it already has is skipped. */
+  async insertPlaceExtras(place_id: number, category_ids: number[]): Promise<void> {
+    if (category_ids.length === 0) return;
+    await this.kysely<PlaceCategoriesKyselyDB>()
+      .insertInto('place_categories')
+      .values(category_ids.map((category_id) => ({ place_id, category_id })))
+      .onConflict((oc) => oc.columns(['place_id', 'category_id']).doNothing())
+      .execute();
+  }
+
+  /** Takes every extra category off the place (the replace-all half of a write). */
+  async deletePlaceExtras(place_id: number): Promise<void> {
+    await this.kysely<PlaceCategoriesKyselyDB>()
+      .deleteFrom('place_categories')
+      .where('place_id', '=', place_id)
+      .execute();
   }
 }

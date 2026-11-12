@@ -40,6 +40,7 @@ export class CollectionPlaces {
   created_at?: string | null;
   updated_at?: string | null;
   savedByRef?: Ref<Users> | null;
+  collection_place_categories = new Collection<Categories>(this);
   collection_place_labels = new Collection<CollectionLabels>(this);
   collection_place_tags = new Collection<Tags>(this);
   collection_place_ratings_collection = new Collection<CollectionPlaceRatings>(this);
@@ -79,6 +80,7 @@ export const CollectionPlacesSchema = defineEntity({
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     updated_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     savedByRef: () => p.manyToOne(Users).ref().joinColumn('saved_by').nullable().hidden().index('idx_collection_places_saved_by'),
+    collection_place_categories: () => p.manyToMany(Categories).pivotTable('collection_place_categories').joinColumn('collection_place_id').inverseJoinColumn('category_id').hidden(),
     collection_place_labels: () => p.manyToMany(CollectionLabels).pivotTable('collection_place_labels').joinColumn('collection_place_id').inverseJoinColumn('label_id').hidden(),
     collection_place_tags: () => p.manyToMany(Tags).pivotTable('collection_place_tags').joinColumn('collection_place_id').inverseJoinColumn('tag_id').hidden(),
     collection_place_ratings_collection: () => p.oneToMany(CollectionPlaceRatings).mappedBy('collectionPlace').hidden(),

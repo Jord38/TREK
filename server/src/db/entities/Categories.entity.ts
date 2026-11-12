@@ -15,7 +15,9 @@ export class Categories {
   user_id?: number | null;
   created_at?: string | null;
   collection_places_collection = new Collection<CollectionPlaces>(this);
+  collection_place_categories_inverse = new Collection<CollectionPlaces>(this);
   places_collection = new Collection<Places>(this);
+  place_categories_inverse = new Collection<Places>(this);
 }
 
 export const CategoriesSchema = defineEntity({
@@ -30,6 +32,8 @@ export const CategoriesSchema = defineEntity({
     user_id: p.integer().nullable().persist(false).index('idx_categories_user_id'),
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     collection_places_collection: () => p.oneToMany(CollectionPlaces).mappedBy('category').hidden(),
+    collection_place_categories_inverse: () => p.manyToMany(CollectionPlaces).mappedBy('collection_place_categories').hidden(),
     places_collection: () => p.oneToMany(Places).mappedBy('category').hidden(),
+    place_categories_inverse: () => p.manyToMany(Places).mappedBy('place_categories').hidden(),
   },
 });

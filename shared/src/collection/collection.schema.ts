@@ -56,6 +56,7 @@ export const collectionPlaceSchema = z.object({
   lng: z.number().nullable().optional(),
   address: z.string().nullable().optional(),
   category_id: z.number().nullable().optional(),
+  extra_category_ids: z.array(z.number()).optional(),
   price: z.number().nullable().optional(),
   currency: z.string().nullable().optional(),
   notes: z.string().nullable().optional(),

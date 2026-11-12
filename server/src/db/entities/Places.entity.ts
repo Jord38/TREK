@@ -59,6 +59,7 @@ export class Places {
   source?: string | null;
   email?: string | null;
   opening_hours?: string | null;
+  place_categories = new Collection<Categories>(this);
   place_tags = new Collection<Tags>(this);
   budget_items_collection = new Collection<BudgetItems>(this);
   dawarich_visit_suggestions_collection = new Collection<DawarichVisitSuggestions>(this);
@@ -119,6 +120,7 @@ export const PlacesSchema = defineEntity({
     source: p.text().nullable(),
     email: p.text().nullable(),
     opening_hours: p.text().nullable(),
+    place_categories: () => p.manyToMany(Categories).pivotTable('place_categories').joinColumn('place_id').inverseJoinColumn('category_id').hidden(),
     place_tags: () => p.manyToMany(Tags).pivotTable('place_tags').joinColumn('place_id').inverseJoinColumn('tag_id').hidden(),
     budget_items_collection: () => p.oneToMany(BudgetItems).mappedBy('place').hidden(),
     dawarich_visit_suggestions_collection: () => p.oneToMany(DawarichVisitSuggestions).mappedBy('acceptedPlace').hidden(),

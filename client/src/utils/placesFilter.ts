@@ -19,10 +19,29 @@ export const RATING_FLOORS = ['all', 5, 4, 3, 2, 1] as const
 /** The pseudo category id that stands for "no category". */
 export const UNCATEGORIZED = 'uncategorized'
 
-export function matchesCategoryFilter(place: Place, categoryFilters: ReadonlySet<string>): boolean {
+/** What a category does in the filter: its places are the only ones kept, or are always left out. */
+export type CategoryFilterMode = 'shown' | 'hidden'
+
+/** Category id (or `UNCATEGORIZED`) to its mode; a category with no entry is off. */
+export type CategoryFilters = ReadonlyMap<string, CategoryFilterMode>
+
+/** The click cycle of a category: off, shown, hidden, off again. */
+export function nextCategoryFilterMode(mode: CategoryFilterMode | undefined): CategoryFilterMode | undefined {
+  if (mode === undefined) return 'shown'
+  return mode === 'shown' ? 'hidden' : undefined
+}
+
+/**
+ * A place counts under its main category (or `UNCATEGORIZED` without one) and under each
+ * extra category. Any hidden category among them hides the place; otherwise, once
+ * something is shown, one of them has to be.
+ */
+export function matchesCategoryFilter(place: Place, categoryFilters: CategoryFilters): boolean {
   if (categoryFilters.size === 0) return true
-  if (place.category_id == null) return categoryFilters.has(UNCATEGORIZED)
-  return categoryFilters.has(String(place.category_id))
+  const main = place.category_id == null ? UNCATEGORIZED : String(place.category_id)
+  const modes = [main, ...(place.extra_category_ids ?? []).map(String)].map((key) => categoryFilters.get(key))
+  if (modes.includes('hidden')) return false
+  return !Array.from(categoryFilters.values()).includes('shown') || modes.includes('shown')
 }
 
 export function matchesRatingFloor(place: Place, floor: PlacesRatingFloor): boolean {
@@ -50,7 +69,7 @@ export function matchesPoolFilter(place: Place, filter: string, { plannedIds, pl
 
 export interface PlacesFilterState {
   filter: string
-  categoryFilters: ReadonlySet<string>
+  categoryFilters: CategoryFilters
   ratingFilter: PlacesRatingFloor
 }
 
@@ -63,7 +82,7 @@ export function matchesPlacesFilter(place: Place, state: PlacesFilterState, sets
 
 /**
  * How many of the three filters are narrowing the places (0 to 3): the pool, the
- * categories (however many are ticked) and the rating floor. Drives the badge on
+ * categories (however many are shown or hidden) and the rating floor. Drives the badge on
  * the phone's filter buttons.
  */
 export function countActivePlacesFilters({ filter, categoryFilters, ratingFilter }: PlacesFilterState): number {

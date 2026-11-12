@@ -5,6 +5,7 @@ import type { useTranslation } from '../../i18n';
 import { useTripStore } from '../../store/tripStore';
 import type { Place } from '../../types';
 import { offlineOr } from '../../utils/needsConnection';
+import { nextCategoryFilterMode } from '../../utils/placesFilter';
 import { useToast } from '../shared/Toast';
 
 /** What the pool shows: everything, what is not on a day yet, what is, or the tracks. */
@@ -29,17 +30,19 @@ export function placesFilterTabs(t: Translate, hasTracks: boolean) {
 }
 
 /**
- * The category filter of the places pool: a set of category ids (plus the
- * no-category bucket), many at once. It lives in the trip store, so the list
- * and the map markers filter on the same values (#1541).
+ * The category filter of the places pool: category ids (plus the no-category
+ * bucket) each shown or hidden, many at once. A click on a category cycles it
+ * through off, shown and hidden. It lives in the trip store, so the list and the
+ * map markers filter on the same values (#1541).
  */
 export function usePlacesCategoryFilter() {
   const categoryFilters = useTripStore((s) => s.placesCategoryFilter);
   const setCategoryFilters = useTripStore((s) => s.setPlacesCategoryFilter);
   const toggleCategoryFilter = (catId: string) => {
-    const next = new Set(categoryFilters);
-    if (next.has(catId)) next.delete(catId);
-    else next.add(catId);
+    const next = new Map(categoryFilters);
+    const mode = nextCategoryFilterMode(categoryFilters.get(catId));
+    if (mode) next.set(catId, mode);
+    else next.delete(catId);
     setCategoryFilters(next);
   };
   return { categoryFilters, setCategoryFilters, toggleCategoryFilter };

@@ -637,14 +637,14 @@ describe('useTripPlanner — map derivations', () => {
   it('FE-TP-HOOK-027: the category filter honours the uncategorized bucket', async () => {
     seedTrip({
       places: [geo(1, { category_id: 3 }), geo(2, { category_id: null })],
-      placesCategoryFilter: new Set(['uncategorized']),
+      placesCategoryFilter: new Map([['uncategorized', 'shown' as const]]),
     })
 
     const { result } = await renderPlanner()
 
     expect(result.current.mapPlaces.map(p => p.id)).toEqual([2])
 
-    act(() => { useTripStore.setState({ placesCategoryFilter: new Set(['3']) }) })
+    act(() => { useTripStore.setState({ placesCategoryFilter: new Map([['3', 'shown' as const]]) }) })
     expect(result.current.mapPlaces.map(p => p.id)).toEqual([1])
   })
 

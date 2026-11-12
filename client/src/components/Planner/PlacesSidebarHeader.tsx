@@ -283,7 +283,7 @@ function CategoryFilter(S: SidebarState) {
         />
       )}
       {categoryFilters.size > 0 && (
-        <button type="button" onClick={() => setCategoryFilters(new Set())}
+        <button type="button" onClick={() => setCategoryFilters(new Map())}
           className="mt-1 flex w-full items-center gap-1.5 rounded-[9px] border-t border-edge-faint px-1.5 pb-1 pt-2 text-start font-semibold text-content-muted hover:text-content"
           style={fs(12, 'body')}>
           <X size={12} strokeWidth={2.4} />

@@ -30,6 +30,7 @@ interface PlaceLike {
   name: string;
   status: CollectionStatus;
   category_id?: number | null;
+  extra_category_ids?: number[];
   category?: CatLike | null;
   lat?: number | null;
   lng?: number | null;
@@ -82,6 +83,17 @@ describe('collectionsModel', () => {
       ];
       const out = filterPlaces(places, 'all', '', 5);
       expect(out.map(p => p.id)).toEqual([1, 3]);
+    });
+
+    it('FE-COLLECTIONS-MODEL-045: category filter also keeps a place that carries the category as an extra', () => {
+      const places = [
+        cp({ id: 1, name: 'A', status: 'idea', category_id: 5, extra_category_ids: [7] }),
+        cp({ id: 2, name: 'B', status: 'idea', category_id: 7 }),
+        cp({ id: 3, name: 'C', status: 'idea', category_id: 5, extra_category_ids: [8] }),
+        cp({ id: 4, name: 'D', status: 'idea', category_id: null }),
+      ];
+      const out = filterPlaces(places, 'all', '', 7);
+      expect(out.map(p => p.id)).toEqual([1, 2]);
     });
 
     it('FE-COLLECTIONS-MODEL-036: rating filter keeps places whose average is >= the floor (#1435)', () => {

@@ -36,7 +36,7 @@ import type { TodoSlice } from './slices/todoSlice'
 import type { BudgetSlice } from './slices/budgetSlice'
 import type { ReservationsSlice } from './slices/reservationsSlice'
 import type { FilesSlice } from './slices/filesSlice'
-import type { PlacesRatingFloor } from '../utils/placesFilter'
+import type { CategoryFilterMode, PlacesRatingFloor } from '../utils/placesFilter'
 
 /** The part of the world the trip's plan map shows, as its last move left it. */
 export interface PlanMapViewport {
@@ -81,7 +81,7 @@ export interface TripStoreState
   // applied filter and the filter UI can never drift apart when the Plan tab
   // unmounts and remounts (#1541).
   placesFilter: string
-  placesCategoryFilter: Set<string>
+  placesCategoryFilter: Map<string, CategoryFilterMode>
   // Minimum average stars. Shared for the same reason: the map markers and the
   // phone's list follow the floor the desktop list sets, and back (#1435).
   placesRatingFilter: PlacesRatingFloor
@@ -99,7 +99,7 @@ export interface TripStoreState
 
   setSelectedDay: (dayId: number | null) => void
   setPlacesFilter: (filter: string) => void
-  setPlacesCategoryFilter: (categoryIds: Set<string>) => void
+  setPlacesCategoryFilter: (filters: Map<string, CategoryFilterMode>) => void
   setPlacesRatingFilter: (floor: PlacesRatingFloor) => void
   setPlanMapViewport: (viewport: PlanMapViewport | null) => void
   /** Lifts the pool, category and rating filters at once. */
@@ -134,7 +134,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   reservations: [],
   selectedDayId: null,
   placesFilter: 'all',
-  placesCategoryFilter: new Set<string>(),
+  placesCategoryFilter: new Map<string, CategoryFilterMode>(),
   placesRatingFilter: 'all',
   planMapViewport: null,
   isLoading: false,
@@ -143,10 +143,10 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   setSelectedDay: (dayId: number | null) => set({ selectedDayId: dayId }),
   setPlacesFilter: (filter: string) => set({ placesFilter: filter }),
-  setPlacesCategoryFilter: (categoryIds: Set<string>) => set({ placesCategoryFilter: categoryIds }),
+  setPlacesCategoryFilter: (filters: Map<string, CategoryFilterMode>) => set({ placesCategoryFilter: filters }),
   setPlacesRatingFilter: (floor: PlacesRatingFloor) => set({ placesRatingFilter: floor }),
   setPlanMapViewport: (viewport: PlanMapViewport | null) => set({ planMapViewport: viewport }),
-  resetPlacesFilters: () => set({ placesFilter: 'all', placesCategoryFilter: new Set<string>(), placesRatingFilter: 'all' }),
+  resetPlacesFilters: () => set({ placesFilter: 'all', placesCategoryFilter: new Map<string, CategoryFilterMode>(), placesRatingFilter: 'all' }),
 
   handleRemoteEvent: (event: WebSocketEvent) => handleRemoteEvent(set, get, event),
 
@@ -166,7 +166,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
     reservations: [],
     selectedDayId: null,
     placesFilter: 'all',
-    placesCategoryFilter: new Set<string>(),
+    placesCategoryFilter: new Map<string, CategoryFilterMode>(),
     placesRatingFilter: 'all',
     planMapViewport: null,
     error: null,

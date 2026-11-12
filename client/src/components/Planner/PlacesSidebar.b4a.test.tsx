@@ -99,7 +99,7 @@ describe('B4A Places pool', () => {
       ],
     })
     const { rerender } = render(<Host {...props} />)
-    act(() => { sidebar.setCategoryFilters(new Set(['7'])); sidebar.setSearch('matching') })
+    act(() => { sidebar.setCategoryFilters(new Map([['7', 'shown' as const]])); sidebar.setSearch('matching') })
     expect(sidebar.filtered.map(place => place.id)).toEqual([2])
     expect(sidebar.filterCounts).toEqual({ all: 1, unplanned: 1, planned: 0, tracks: 0 })
     rerender(<Host {...props} excludePlaceIds={new Set([1, 2])} />)

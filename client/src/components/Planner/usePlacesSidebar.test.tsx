@@ -233,7 +233,7 @@ describe('usePlacesSidebar filtering', () => {
     const other = buildPlace({ name: 'Other', category_id: 5 });
     const none = buildPlace({ name: 'None', category_id: null });
     render(<Host {...makeProps({ places: [tagged, other, none] })} />);
-    act(() => { S.setCategoryFilters(new Set(['4'])); });
+    act(() => { S.setCategoryFilters(new Map([['4', 'shown' as const]])); });
     expect(names()).toEqual(['Tagged']);
   });
 
@@ -241,14 +241,16 @@ describe('usePlacesSidebar filtering', () => {
     const tagged = buildPlace({ name: 'Tagged', category_id: 4 });
     const none = buildPlace({ name: 'None', category_id: null });
     render(<Host {...makeProps({ places: [tagged, none] })} />);
-    act(() => { S.setCategoryFilters(new Set(['uncategorized'])); });
+    act(() => { S.setCategoryFilters(new Map([['uncategorized', 'shown' as const]])); });
     expect(names()).toEqual(['None']);
   });
 
-  it('FE-PLANNER-PSHOOK-011: toggleCategoryFilter adds and removes a category', () => {
+  it('FE-PLANNER-PSHOOK-011: toggleCategoryFilter cycles a category through shown, hidden and off', () => {
     render(<Host {...makeProps()} />);
     act(() => { S.toggleCategoryFilter('7'); });
-    expect([...useTripStore.getState().placesCategoryFilter]).toEqual(['7']);
+    expect([...useTripStore.getState().placesCategoryFilter]).toEqual([['7', 'shown']]);
+    act(() => { S.toggleCategoryFilter('7'); });
+    expect([...useTripStore.getState().placesCategoryFilter]).toEqual([['7', 'hidden']]);
     act(() => { S.toggleCategoryFilter('7'); });
     expect([...useTripStore.getState().placesCategoryFilter]).toEqual([]);
   });
@@ -297,7 +299,7 @@ describe('usePlacesSidebar filtering', () => {
     ];
     render(<Host {...makeProps({ places })} />);
     act(() => {
-      S.setCategoryFilters(new Set(['4']));
+      S.setCategoryFilters(new Map([['4', 'shown' as const]]));
       S.setSearch('cafe');
     });
     expect(names()).toEqual(['Cafe Nord']);
@@ -782,7 +784,7 @@ describe('usePlacesSidebar filter panel', () => {
     act(() => { S.setRatingFilter(5); });
     expect(S.filterCounts).toEqual({ all: 2, unplanned: 1, planned: 1, tracks: 1 });
 
-    act(() => { S.setCategoryFilters(new Set(['uncategorized'])); });
+    act(() => { S.setCategoryFilters(new Map([['uncategorized', 'shown' as const]])); });
     expect(S.filterCounts).toEqual({ all: 0, unplanned: 0, planned: 0, tracks: 0 });
   });
 

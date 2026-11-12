@@ -364,7 +364,7 @@ describe('tripStore', () => {
     it('FE-TRIP-PF-002: resetPlacesFilters lifts the pool, the categories and the rating at once', () => {
       const s = useTripStore.getState();
       s.setPlacesFilter('unplanned');
-      s.setPlacesCategoryFilter(new Set(['3', 'uncategorized']));
+      s.setPlacesCategoryFilter(new Map([['3', 'shown' as const], ['uncategorized', 'hidden' as const]]));
       s.setPlacesRatingFilter(5);
       useTripStore.getState().resetPlacesFilters();
       const after = useTripStore.getState();

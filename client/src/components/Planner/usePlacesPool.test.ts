@@ -67,16 +67,29 @@ describe('places pool helpers', () => {
     expect(placesFilterTabs(t, true)[3].label).toBe('places.filterTracks');
   });
 
-  it('FE-PLANNER-POOL-003: the category filter toggles ids in the trip store, a new set each time', () => {
+  it('FE-PLANNER-POOL-003: toggling a category cycles shown, hidden, off in the trip store, a new map each time', () => {
     const { result } = renderHook(() => usePlacesCategoryFilter());
-    const before = result.current.categoryFilters;
+    const seen = [result.current.categoryFilters];
+    const entries = () => [...useTripStore.getState().placesCategoryFilter];
+
     act(() => result.current.toggleCategoryFilter('3'));
-    expect([...result.current.categoryFilters]).toEqual(['3']);
-    expect(result.current.categoryFilters).not.toBe(before);
+    expect(entries()).toEqual([['3', 'shown']]);
+    seen.push(result.current.categoryFilters);
+    act(() => result.current.toggleCategoryFilter('3'));
+    expect(entries()).toEqual([['3', 'hidden']]);
+    seen.push(result.current.categoryFilters);
+    act(() => result.current.toggleCategoryFilter('3'));
+    expect(entries()).toEqual([]);
+    seen.push(result.current.categoryFilters);
+
+    expect(new Set(seen).size).toBe(4);
     act(() => result.current.toggleCategoryFilter('uncategorized'));
     act(() => result.current.toggleCategoryFilter('3'));
-    expect([...useTripStore.getState().placesCategoryFilter]).toEqual(['uncategorized']);
-    act(() => result.current.setCategoryFilters(new Set()));
+    expect(entries()).toEqual([
+      ['uncategorized', 'shown'],
+      ['3', 'shown'],
+    ]);
+    act(() => result.current.setCategoryFilters(new Map()));
     expect(useTripStore.getState().placesCategoryFilter.size).toBe(0);
   });
 });

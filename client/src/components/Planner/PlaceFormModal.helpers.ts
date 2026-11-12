@@ -10,6 +10,10 @@ export interface PlaceFormData {
   lat: string
   lng: string
   category_id: string
+  // The categories the place is also in, beside its main one. Absent from DEFAULT_FORM like
+  // phone: a new place sends none until the user picks one, and a place cached before extras
+  // existed opens on [] (placeEditForm). Saved as the whole set, so [] clears them.
+  extra_category_ids?: number[]
   place_time: string
   end_time: string
   notes: string
@@ -121,6 +125,7 @@ export function placeEditForm(
     lat: place.lat != null ? String(place.lat) : '',
     lng: place.lng != null ? String(place.lng) : '',
     category_id: place.category_id != null ? String(place.category_id) : '',
+    extra_category_ids: place.extra_category_ids ?? [],
     place_time: timeSource.place_time || '',
     end_time: timeSource.end_time || '',
     notes: place.notes || '',

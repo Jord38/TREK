@@ -98,6 +98,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategória',
   'places.noCategory': 'Nincs kategória',
   'places.newCategory': 'Új kategória',
+  'places.extraCategories': 'Emellett itt',
+  'places.removeExtraCategory': '{name} eltávolítása',
   'places.openInMaps': 'Megnyitás térképen',
   'places.categoryNamePlaceholder': 'Kategória neve',
   'places.formTime': 'Időpont',

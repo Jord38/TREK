@@ -1,6 +1,6 @@
-import type { PlaceClientOrigin } from '@trek/shared';
+import { type ExtraCategoryChange, nextExtraCategoryIds, type PlaceClientOrigin } from '@trek/shared';
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from 'react';
 
 import type { useTranslation } from '../../i18n';
 import type { Category, TripFile } from '../../types';
@@ -28,6 +28,43 @@ const withImage = (
   origin: PlaceClientOrigin | null = null
 ): PlaceFormData => ({ ...prev, image_url: image, fieldOrigins: withOrigin(prev.fieldOrigins, 'image_url', origin) });
 type Toast = ReturnType<typeof useToast>;
+
+/** The category control of the form, as both shells draw it: the main category and the extras beside it. */
+export interface PlaceCategoryField {
+  /** The main category as the form keeps it: an id as a string, '' for none. */
+  categoryId: string;
+  onCategory: (categoryId: string) => void;
+  /** The categories the place is also in, never including the main one. */
+  extraCategoryIds: number[];
+  /** Adds the category to the extras, or takes it out when it is one. */
+  onToggleExtra: (categoryId: number) => void;
+}
+
+const mainCategoryOf = (categoryId: string): number | null => (categoryId ? Number(categoryId) : null);
+
+/**
+ * The form with its extras settled on the main category it holds, which is never one of them.
+ * A form that holds none, and gets no change, stays without the key.
+ */
+const settleExtras = (form: PlaceFormData, change?: ExtraCategoryChange): PlaceFormData =>
+  form.extra_category_ids || change
+    ? {
+        ...form,
+        extra_category_ids: nextExtraCategoryIds(
+          form.extra_category_ids ?? [],
+          mainCategoryOf(form.category_id),
+          change
+        ),
+      }
+    : form;
+
+const extrasField = (form: PlaceFormData, setForm: Dispatch<SetStateAction<PlaceFormData>>) => ({
+  extraCategoryIds: nextExtraCategoryIds(form.extra_category_ids ?? [], mainCategoryOf(form.category_id)),
+  onToggleExtra: (categoryId: number) =>
+    setForm((prev) =>
+      settleExtras(prev, { mode: prev.extra_category_ids?.includes(categoryId) ? 'remove' : 'add', ids: [categoryId] })
+    ),
+});
 
 export interface PlaceFormOptions {
   t: Translate;
@@ -96,7 +133,15 @@ export function usePlaceForm({ t, toast, canUploadFiles }: PlaceFormOptions) {
   const handleChange = (field: string, value: string, origin: PlaceClientOrigin = 'user') => {
     // Typed by hand, so the next pick must not clear it.
     autoFilledRef.current.delete(field as ResultField);
-    setForm((prev) => ({ ...prev, [field]: value, fieldOrigins: withOrigin(prev.fieldOrigins, field, origin) }));
+    setForm((prev) =>
+      settleExtras({ ...prev, [field]: value, fieldOrigins: withOrigin(prev.fieldOrigins, field, origin) })
+    );
+  };
+
+  const categoryField: PlaceCategoryField = {
+    categoryId: form.category_id,
+    onCategory: (categoryId) => handleChange('category_id', categoryId),
+    ...extrasField(form, setForm),
   };
 
   const addFiles = (files: File[]) => setPendingFiles((prev) => [...prev, ...files]);
@@ -171,6 +216,7 @@ export function usePlaceForm({ t, toast, canUploadFiles }: PlaceFormOptions) {
   return {
     form,
     setForm,
+    categoryField,
     autoFilledRef,
     pendingFiles,
     addFiles,

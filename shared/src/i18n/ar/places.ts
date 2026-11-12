@@ -134,6 +134,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'الفئة',
   'places.noCategory': 'بلا فئة',
   'places.newCategory': 'فئة جديدة',
+  'places.extraCategories': 'أيضًا في',
+  'places.removeExtraCategory': 'إزالة {name}',
   'places.openInMaps': 'فتح في الخرائط',
   'places.categoryNamePlaceholder': 'اسم الفئة',
   'places.formTime': 'الوقت',

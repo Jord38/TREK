@@ -116,6 +116,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Категорія',
   'places.noCategory': 'Без категорії',
   'places.newCategory': 'Нова категорія',
+  'places.extraCategories': 'Також у',
+  'places.removeExtraCategory': 'Прибрати {name}',
   'places.openInMaps': 'Відкрити в картах',
   'places.categoryNamePlaceholder': 'Назва категорії',
   'places.formTime': 'Час',

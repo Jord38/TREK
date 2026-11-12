@@ -100,6 +100,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategori',
   'places.noCategory': 'Kategori Yok',
   'places.newCategory': 'Yeni kategori',
+  'places.extraCategories': 'Ayrıca şurada',
+  'places.removeExtraCategory': 'Kaldır: {name}',
   'places.openInMaps': 'Haritalarda aç',
   'places.categoryNamePlaceholder': 'Kategori adı',
   'places.formTime': 'Zaman',

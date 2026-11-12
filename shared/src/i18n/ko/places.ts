@@ -88,6 +88,8 @@ const places: TranslationStrings = {
   'places.formCategory': '카테고리',
   'places.noCategory': '카테고리 없음',
   'places.newCategory': '새 카테고리',
+  'places.extraCategories': '다른 카테고리',
+  'places.removeExtraCategory': '{name} 제거',
   'places.openInMaps': '지도 앱에서 열기',
   'places.categoryNamePlaceholder': '카테고리 이름',
   'places.formTime': '시간',

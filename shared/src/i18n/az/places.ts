@@ -108,6 +108,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kateqoriya',
   'places.noCategory': 'Kateqoriya yoxdur',
   'places.newCategory': 'Yeni kateqoriya',
+  'places.extraCategories': 'Həmçinin burada',
+  'places.removeExtraCategory': 'Çıxar: {name}',
   'places.openInMaps': 'Xəritələrdə aç',
   'places.categoryNamePlaceholder': 'Kateqoriyanın adı',
   'places.formTime': 'Vaxt',

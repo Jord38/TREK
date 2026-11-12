@@ -106,6 +106,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'קטגוריה',
   'places.noCategory': 'ללא קטגוריה',
   'places.newCategory': 'קטגוריה חדשה',
+  'places.extraCategories': 'גם בקטגוריות',
+  'places.removeExtraCategory': 'הסר את {name}',
   'places.openInMaps': 'פתיחה במפות',
   'places.categoryNamePlaceholder': 'שם הקטגוריה',
   'places.formTime': 'שעה',

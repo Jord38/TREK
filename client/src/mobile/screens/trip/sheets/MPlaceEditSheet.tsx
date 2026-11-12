@@ -74,7 +74,7 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
   const {
     form, setForm, autoFilledRef, pendingFiles, addFiles, removeFile, handlePaste, isSaving, setIsSaving,
     duplicateWarning, detailsSelection, setDetailsSelection, openForm, handleChange, pickImage, adoptDescription,
-    warnIfDuplicate, pendingImage, stageUpload, stageAttached, removeImage,
+    warnIfDuplicate, pendingImage, stageUpload, stageAttached, removeImage, categoryField,
   } = usePlaceForm({ t, toast, canUploadFiles })
   const image = usePlaceImageField({
     place: editingPlace, imageUrl: form.image_url, pendingImage, canUploadFiles, stageUpload, stageAttached, removeImage,
@@ -333,7 +333,7 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
         </div>
 
         <Eyebrow className="mb-[6px] mt-3 uppercase">{t('places.formCategory')}</Eyebrow>
-        <PlCategoryPicker planner={planner} value={form.category_id} onChange={id => handleChange('category_id', id)} />
+        <PlCategoryPicker planner={planner} field={categoryField} />
 
         {/* Times live per day-assignment — only editable when one is in context.
             Same for the day-specific note (#2163). */}

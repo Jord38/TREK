@@ -88,6 +88,8 @@ const places: TranslationStrings = {
   'places.formCategory': '分类',
   'places.noCategory': '无分类',
   'places.newCategory': '新建分类',
+  'places.extraCategories': '同时属于',
+  'places.removeExtraCategory': '移除 {name}',
   'places.openInMaps': '在地图应用中打开',
   'places.categoryNamePlaceholder': '分类名称',
   'places.formTime': '时间',

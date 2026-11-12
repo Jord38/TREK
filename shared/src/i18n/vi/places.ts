@@ -89,6 +89,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Loại',
   'places.noCategory': 'Không có danh mục',
   'places.newCategory': 'Danh mục mới',
+  'places.extraCategories': 'Cũng thuộc',
+  'places.removeExtraCategory': 'Bỏ {name}',
   'places.openInMaps': 'Mở trong ứng dụng bản đồ',
   'places.categoryNamePlaceholder': 'Tên danh mục',
   'places.formTime': 'Thời gian',

@@ -361,3 +361,69 @@ describe('usePlaceForm field origins', () => {
     expect(result.current.form.fieldOrigins).toEqual({ opening_hours: 'enrichment' });
   });
 });
+
+// FE-PLANNER-PLFORM-034 to FE-PLANNER-PLFORM-038: the category control both shells draw, the
+// main category and the extras beside it.
+describe('usePlaceForm categoryField', () => {
+  const open = (result: ReturnType<typeof setup>['result'], category: string, extras?: number[]) =>
+    act(() =>
+      result.current.openForm(
+        { ...DEFAULT_FORM, category_id: category, ...(extras ? { extra_category_ids: extras } : {}) },
+        null,
+        null
+      )
+    );
+
+  it('FE-PLANNER-PLFORM-034: onToggleExtra adds an id, then removes it', () => {
+    const { result } = setup();
+    open(result, '1', []);
+    act(() => result.current.categoryField.onToggleExtra(9));
+    act(() => result.current.categoryField.onToggleExtra(7));
+    expect(result.current.categoryField.extraCategoryIds).toEqual([7, 9]);
+    expect(result.current.form.extra_category_ids).toEqual([7, 9]);
+    act(() => result.current.categoryField.onToggleExtra(9));
+    expect(result.current.categoryField.extraCategoryIds).toEqual([7]);
+  });
+
+  it('FE-PLANNER-PLFORM-035: onToggleExtra never adds the main category', () => {
+    const { result } = setup();
+    open(result, '3', [7]);
+    act(() => result.current.categoryField.onToggleExtra(3));
+    expect(result.current.form.extra_category_ids).toEqual([7]);
+  });
+
+  it('FE-PLANNER-PLFORM-036: onCategory drops the new main from the extras', () => {
+    const { result } = setup();
+    open(result, '1', [7, 9]);
+    act(() => result.current.categoryField.onCategory('7'));
+    expect(result.current.form.category_id).toBe('7');
+    expect(result.current.form.extra_category_ids).toEqual([9]);
+    expect(result.current.categoryField.categoryId).toBe('7');
+    expect(result.current.categoryField.extraCategoryIds).toEqual([9]);
+  });
+
+  it('FE-PLANNER-PLFORM-037: a form that never held extras keeps no key until one is toggled', () => {
+    const { result } = setup();
+    expect(result.current.categoryField.extraCategoryIds).toEqual([]);
+    act(() => result.current.categoryField.onCategory('4'));
+    expect(result.current.form.category_id).toBe('4');
+    expect(result.current.form).not.toHaveProperty('extra_category_ids');
+    act(() => result.current.categoryField.onToggleExtra(7));
+    expect(result.current.form.extra_category_ids).toEqual([7]);
+  });
+
+  it('FE-PLANNER-PLFORM-038: clearing the main category keeps the extras', () => {
+    const { result } = setup();
+    open(result, '1', [7]);
+    act(() => result.current.categoryField.onCategory(''));
+    expect(result.current.form.category_id).toBe('');
+    expect(result.current.form.extra_category_ids).toEqual([7]);
+  });
+
+  it('FE-PLANNER-PLFORM-039: the extras listed leave out a main that a pick set, which the extras still held', () => {
+    const { result } = setup();
+    open(result, '1', [7, 9]);
+    act(() => result.current.setForm((prev) => ({ ...prev, category_id: '9' })));
+    expect(result.current.categoryField.extraCategoryIds).toEqual([7]);
+  });
+});

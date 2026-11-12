@@ -89,6 +89,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'カテゴリ',
   'places.noCategory': 'カテゴリなし',
   'places.newCategory': '新しいカテゴリ',
+  'places.extraCategories': 'その他のカテゴリ',
+  'places.removeExtraCategory': '{name}を外す',
   'places.openInMaps': '地図アプリで開く',
   'places.categoryNamePlaceholder': 'カテゴリ名',
   'places.formTime': '時間',

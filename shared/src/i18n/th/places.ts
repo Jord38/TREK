@@ -83,6 +83,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'หมวดหมู่',
   'places.noCategory': 'ไม่มีหมวดหมู่',
   'places.newCategory': 'หมวดหมู่ใหม่',
+  'places.extraCategories': 'อยู่ในหมวดหมู่อื่นด้วย',
+  'places.removeExtraCategory': 'เอา {name} ออก',
   'places.openInMaps': 'เปิดในแอปแผนที่',
   'places.categoryNamePlaceholder': 'ชื่อหมวดหมู่',
   'places.formTime': 'เวลา',

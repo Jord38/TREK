@@ -108,6 +108,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategória',
   'places.noCategory': 'Bez kategórie',
   'places.newCategory': 'Nová kategória',
+  'places.extraCategories': 'Tiež v',
+  'places.removeExtraCategory': 'Odstrániť {name}',
   'places.openInMaps': 'Otvoriť v mapách',
   'places.categoryNamePlaceholder': 'Názov kategórie',
   'places.formTime': 'Čas',

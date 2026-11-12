@@ -98,6 +98,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategori',
   'places.noCategory': 'Ingen kategori',
   'places.newCategory': 'Ny kategori',
+  'places.extraCategories': 'Även i',
+  'places.removeExtraCategory': 'Ta bort {name}',
   'places.openInMaps': 'Öppna i kartor',
   'places.categoryNamePlaceholder': 'Kategorinamn',
   'places.formTime': 'Tid',

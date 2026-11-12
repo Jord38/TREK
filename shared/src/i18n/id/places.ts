@@ -88,6 +88,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategori',
   'places.noCategory': 'Tanpa Kategori',
   'places.newCategory': 'Kategori baru',
+  'places.extraCategories': 'Juga di',
+  'places.removeExtraCategory': 'Hapus {name}',
   'places.openInMaps': 'Buka di peta',
   'places.categoryNamePlaceholder': 'Nama kategori',
   'places.formTime': 'Waktu',

@@ -98,6 +98,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Categoria',
   'places.noCategory': 'Nessuna categoria',
   'places.newCategory': 'Nuova categoria',
+  'places.extraCategories': 'Anche in',
+  'places.removeExtraCategory': 'Rimuovi {name}',
   'places.openInMaps': 'Apri nelle mappe',
   'places.categoryNamePlaceholder': 'Nome categoria',
   'places.formTime': 'Ora',

@@ -99,6 +99,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Κατηγορία',
   'places.noCategory': 'Χωρίς Κατηγορία',
   'places.newCategory': 'Νέα κατηγορία',
+  'places.extraCategories': 'Επίσης σε',
+  'places.removeExtraCategory': 'Αφαίρεση {name}',
   'places.openInMaps': 'Άνοιγμα σε χάρτες',
   'places.categoryNamePlaceholder': 'Όνομα κατηγορίας',
   'places.formTime': 'Ώρα',

@@ -99,6 +99,8 @@ const places: TranslationStrings = {
   'places.formCategory': 'Kategooria',
   'places.noCategory': 'Kategooriata',
   'places.newCategory': 'Uus kategooria',
+  'places.extraCategories': 'Ka kategoorias',
+  'places.removeExtraCategory': 'Eemalda {name}',
   'places.openInMaps': 'Ava kaardirakenduses',
   'places.categoryNamePlaceholder': 'Kategooria nimi',
   'places.formTime': 'Kellaaeg',

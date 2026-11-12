@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
+import { buildPlace } from '../../../tests/helpers/factories'
 import {
   DEFAULT_FORM, endsBeforeStart, findDuplicatePlace, isAmapUrl, isGoogleMapsUrl, isMapUrl, parseCoordinatePair,
-  timeCollisions,
+  placeEditForm, placeFormPayload, timeCollisions,
 } from './PlaceFormModal.helpers'
 import { formPin } from './PlaceFormModal.helpers'
 
@@ -156,5 +157,21 @@ describe('formPin', () => {
     expect(formPin({ lat: '52.5', lng: ' ' })).toBeNull()
     expect(formPin({ lat: 'abc', lng: '13.4' })).toBeNull()
     expect(formPin({ lat: '91', lng: '13.4' })).toBeNull()
+  })
+})
+
+describe('placeEditForm extra categories', () => {
+  it("FE-PLACEFORM-EXTRA-001: placeEditForm carries the place's extras, and [] for a place without the field", () => {
+    const place = buildPlace({ category_id: 1, extra_category_ids: [7, 9] })
+    expect(placeEditForm(place, null).extra_category_ids).toEqual([7, 9])
+    // A place cached before extras existed has no such key.
+    expect(buildPlace({ category_id: 1 })).not.toHaveProperty('extra_category_ids')
+    expect(placeEditForm(buildPlace({ category_id: 1 }), null).extra_category_ids).toEqual([])
+  })
+
+  it('FE-PLACEFORM-EXTRA-002: a form that never held extras sends no key, one that holds them sends them as they are', () => {
+    expect(placeFormPayload(DEFAULT_FORM, [], null)).not.toHaveProperty('extra_category_ids')
+    expect(placeFormPayload({ ...DEFAULT_FORM, extra_category_ids: [] }, [], null).extra_category_ids).toEqual([])
+    expect(placeFormPayload({ ...DEFAULT_FORM, extra_category_ids: [7] }, [], null).extra_category_ids).toEqual([7])
   })
 })

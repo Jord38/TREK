@@ -123,7 +123,7 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
   const {
     form, setForm, autoFilledRef, pendingFiles, addFilesFromInput, removeFile, handlePaste, isSaving, setIsSaving,
     duplicateWarning, detailsSelection, setDetailsSelection, openForm, handleChange: changeField, pickImage,
-    adoptDescription, warnIfDuplicate, pendingImage, stageUpload, stageAttached, removeImage,
+    adoptDescription, warnIfDuplicate, pendingImage, stageUpload, stageAttached, removeImage, categoryField: base,
   } = usePlaceForm({ t, toast, canUploadFiles })
   const image = usePlaceImageField({
     place, imageUrl: form.image_url, pendingImage, canUploadFiles, stageUpload, stageAttached, removeImage,
@@ -436,6 +436,7 @@ function usePlaceFormModal(props: PlaceFormModalProps) {
     fetchSuggestions: search.fetchSuggestions,
     sourceLabel: search.sourceLabel,
     handleChange,
+    categoryField: { ...base, onCategory: (v: string) => { categoryGuessedRef.current = false; base.onCategory(v) } },
     handleMapsSearch: search.runSearch,
     handleNearby,
     pin,
@@ -558,8 +559,7 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
         <HeaderPills
           kind={kind}
           categories={categories}
-          categoryId={form.category_id}
-          onCategory={value => handleChange('category_id', value)}
+          field={S.categoryField}
           newCategory={{
             open: S.showNewCategory,
             setOpen: S.setShowNewCategory,

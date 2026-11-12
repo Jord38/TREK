@@ -9,9 +9,9 @@ import { useAuthStore } from '../../../../src/store/authStore'
 import { useTripStore } from '../../../../src/store/tripStore'
 import { server } from '../../../helpers/msw/server'
 import { resetAllStores, seedStore } from '../../../helpers/store'
-import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 
-// FE-MOB-PLEDIT-001 to FE-MOB-PLEDIT-048, plus the 009b, 025b and 029b variants
+// FE-MOB-PLEDIT-001 to FE-MOB-PLEDIT-049, plus the 009b, 025b and 029b variants
 // planner.t echoes the key, so every label/placeholder is asserted as its key.
 
 const CATEGORIES = [
@@ -135,7 +135,7 @@ describe('MPlaceEditSheet', () => {
     fireEvent.change(nameField(), { target: { value: 'Nakamise' } })
     fireEvent.change(screen.getByPlaceholderText('places.formLat'), { target: { value: '35.71' } })
     fireEvent.change(screen.getByPlaceholderText('places.formLng'), { target: { value: '139.79' } })
-    fireEvent.click(screen.getByRole('button', { name: /Food/ }))
+    fireEvent.click(within(screen.getByRole('group', { name: 'places.formCategory' })).getByRole('button', { name: /Food/ }))
     fireEvent.click(submit())
 
     await waitFor(() => expect(planner.handleSavePlace).toHaveBeenCalledTimes(1))
@@ -717,5 +717,24 @@ describe('MPlaceEditSheet', () => {
     await waitFor(() => expect(planner.handleSavePlace).toHaveBeenCalledTimes(1))
     expect(planner.handleSavePlace).toHaveBeenCalledWith(expect.objectContaining({ name: 'Trailhead', osm_id: 'plugin:trail-finder:th-043' }))
     expect(planner.handleSavePlace).not.toHaveBeenCalledWith(expect.objectContaining({ google_place_id: expect.anything() }))
+  })
+
+  it('FE-MOB-PLEDIT-049: the extras of the place under edit are saved as the Also in row left them', async () => {
+    const categories = [
+      ...CATEGORIES,
+      { id: 5, name: 'Bars', color: '#22c55e', icon: 'Beer', user_id: 1 },
+      { id: 6, name: 'Museums', color: '#6366f1', icon: 'Landmark', user_id: 1 },
+    ] as unknown as Category[]
+    const { planner } = setup({ editingPlace: { ...EDITED, extra_category_ids: [5] } as Place, categories })
+    const row = within(screen.getByRole('group', { name: 'places.extraCategories' }))
+    expect(row.getByRole('button', { name: /Bars/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(row.queryByRole('button', { name: /Food/ })).not.toBeInTheDocument()
+
+    fireEvent.click(row.getByRole('button', { name: /Museums/ }))
+    fireEvent.click(submit())
+    await waitFor(() => expect(planner.handleSavePlace).toHaveBeenCalledTimes(1))
+    expect(planner.handleSavePlace).toHaveBeenCalledWith(expect.objectContaining({
+      category_id: '3', extra_category_ids: [5, 6],
+    }))
   })
 })

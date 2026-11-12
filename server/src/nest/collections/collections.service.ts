@@ -713,7 +713,7 @@ export class CollectionsService {
         (await this.tripPlaces.existsInTrip(body.source_place_id, body.source_trip_id))
       ) {
         await this.copyTripRatings(body.source_place_id, id, body.collection_id);
-        await this.categories.copyPlaceExtrasToCollectionPlaces([[body.source_place_id, id]]);
+        await this.categories.copyPlaceExtrasToCollectionPlaces([[body.source_place_id, id]], body.category_id);
       }
       return id;
     });

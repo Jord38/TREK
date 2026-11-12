@@ -87,6 +87,22 @@ describe('CollectionsService: extra categories', () => {
     });
   });
 
+  it('COLL-EXTRA-004: a save whose main category is one of the source extras does not file it as an extra too', async () => {
+    const { userId, tripId, collectionId, attraction, cars, nature } = await seed();
+    const daikoku = await tripPlace(tripId, 'Daikoku PA', attraction, [cars, nature]);
+
+    // A stale client: another device already moved Cars from extra to main.
+    const { place } = await svc.savePlace(userId, {
+      collection_id: collectionId,
+      name: 'Daikoku PA',
+      category_id: cars,
+      source_trip_id: tripId,
+      source_place_id: daikoku,
+    });
+
+    expect([place?.category_id, place?.extra_category_ids]).toEqual([cars, [nature]]);
+  });
+
   it('COLL-EXTRA-003: copying a saved place into a trip carries its extras', async () => {
     const { userId, tripId, collectionId, attraction, cars } = await seed();
     const daikoku = await tripPlace(tripId, 'Daikoku PA', attraction, [cars]);

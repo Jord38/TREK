@@ -221,13 +221,19 @@ export class CategoriesRepository extends TrekRepository<Categories> {
     );
   }
 
-  /** Files each saved copy of a trip place under the extra categories of that place: one read, one insert if any. */
-  async copyPlaceExtrasToCollectionPlaces(copies: CopyPairs): Promise<void> {
+  /**
+   * Files each saved copy of a trip place under the extra categories of that place: one read, one insert if any.
+   * `mainCategoryId` is the main category the copies are saved with; it is left out of their extras, as the main
+   * category never repeats in the pivot (a caller may name another main than the source's).
+   */
+  async copyPlaceExtrasToCollectionPlaces(copies: CopyPairs, mainCategoryId?: number | null): Promise<void> {
     const extras = await this.listPlaceExtras(copies.map(([from]) => from));
     const rows = carriedExtras(
       copies,
       extras.map((extra) => ({ original: extra.place_id, category_id: extra.category_id })),
-    ).map(([collection_place_id, category_id]) => ({ collection_place_id, category_id }));
+    )
+      .filter(([, category_id]) => category_id !== mainCategoryId)
+      .map(([collection_place_id, category_id]) => ({ collection_place_id, category_id }));
     if (rows.length === 0) return;
     await this.kysely<CollectionPlaceCategoriesKyselyDB>()
       .insertInto('collection_place_categories')

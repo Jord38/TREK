@@ -1,9 +1,10 @@
-// FE-TSLICE-PLACE-001 to FE-TSLICE-PLACE-016 (image upload, ratings, bulk ops, error paths)
+// FE-TSLICE-PLACE-001 to FE-TSLICE-PLACE-017 (image upload, ratings, bulk ops, error paths)
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../tests/helpers/msw/server';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import { placesApi } from '../../api/client';
+import { clearAll, offlineDb } from '../../db/offlineDb';
 import { useTripStore } from '../tripStore';
 import type { Place } from '../../types';
 
@@ -288,6 +289,22 @@ describe('placesSlice', () => {
       expect(places.map(p => p.extra_category_ids)).toEqual([[7, 9], [9]]);
       expect(visit).toMatchObject({ extra_category_ids: [7, 9] });
       for (const place of [...places, visit]) expect(place).not.toHaveProperty('extra_category_mode');
+    });
+
+    it('FE-TSLICE-PLACE-017: offline, a place missing from the cache adds to the extras the store holds', async () => {
+      await clearAll();
+      Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
+      try {
+        seedStore(useTripStore, { places: [buildPlace({ id: 10, trip_id: 1, category_id: 1, extra_category_ids: [7] })] });
+
+        await useTripStore.getState().updatePlacesMany(1, [10], { extra_category_ids: [9], extra_category_mode: 'add' });
+
+        const bodies = (await offlineDb.mutationQueue.toArray()).map(m => m.body);
+        expect(bodies).toStrictEqual([{ extra_category_ids: [7, 9] }]);
+        expect(useTripStore.getState().places[0].extra_category_ids).toEqual([7, 9]);
+      } finally {
+        Object.defineProperty(navigator, 'onLine', { value: true, writable: true, configurable: true });
+      }
     });
   });
 

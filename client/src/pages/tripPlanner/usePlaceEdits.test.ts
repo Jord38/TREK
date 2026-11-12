@@ -1,4 +1,4 @@
-// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-021
+// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-024
 //
 // Writes to the trip's places, driven straight through usePlaceEdits. The store holds
 // the places and day lists the delete and category handlers capture for their undo,
@@ -480,6 +480,48 @@ describe('usePlaceEdits', () => {
       [42, [1], { extra_category_ids: [7] }],
       [42, [2], { extra_category_ids: [] }],
     ])
+  })
+
+  it('FE-TP-PLACEEDITS-022: undoing a new main that was one of the extras puts it back among them', async () => {
+    useTripStore.setState({ places: [{ ...lake, category_id: 1, extra_category_ids: [7] }, castle] })
+    const { result } = renderEdits()
+
+    await act(async () => { await result.current.confirmChangeCategory([1, 2], { mode: 'main', categoryId: 7 }) })
+    actions.updatePlacesMany.mockClear()
+    await act(async () => { await lastUndo()() })
+
+    expect(actions.updatePlacesMany.mock.calls).toStrictEqual([
+      [42, [1], { category_id: 1, extra_category_ids: [7] }],
+      [42, [2], { category_id: null }],
+    ])
+  })
+
+  it('FE-TP-PLACEEDITS-023: undoing a remove gives each place back its own extras', async () => {
+    useTripStore.setState({
+      places: [{ ...lake, extra_category_ids: [7, 9] }, { ...castle, extra_category_ids: [7] }],
+    })
+    const { result } = renderEdits()
+
+    await act(async () => { await result.current.confirmChangeCategory([1, 2], { mode: 'remove', categoryId: 7 }) })
+    expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [1, 2], { extra_category_ids: [7], extra_category_mode: 'remove' })
+    actions.updatePlacesMany.mockClear()
+    await act(async () => { await lastUndo()() })
+
+    expect(actions.updatePlacesMany.mock.calls).toStrictEqual([
+      [42, [1], { extra_category_ids: [7, 9] }],
+      [42, [2], { extra_category_ids: [7] }],
+    ])
+  })
+
+  it('FE-TP-PLACEEDITS-024: undoing an add on a place cached without extras gives it none back', async () => {
+    useTripStore.setState({ places: [lake] })
+    const { result } = renderEdits()
+
+    await act(async () => { await result.current.confirmChangeCategory([1], { mode: 'add', categoryId: 7 }) })
+    actions.updatePlacesMany.mockClear()
+    await act(async () => { await lastUndo()() })
+
+    expect(actions.updatePlacesMany.mock.calls).toStrictEqual([[42, [1], { extra_category_ids: [] }]])
   })
 
   it('FE-TP-PLACEEDITS-017: offline, a save with new files is refused before anything is written', async () => {

@@ -16,6 +16,19 @@ function placeRow(data: Record<string, unknown>): Record<string, unknown> {
   return row
 }
 
+/**
+ * What one place's queued PUT carries for a bulk patch. The single-place route replaces
+ * the extras it is sent, so a patch that leaves them alone sends none, and an add or
+ * remove sends the place's own result, or no extras while no row says what it holds.
+ */
+function bulkPutBody(row: Place | undefined, data: BulkPlacePatch): Partial<Place> {
+  const { extra_category_mode: mode = 'replace', ...fields } = data
+  if (!fields.extra_category_ids) return fields
+  if (row || mode === 'replace') return resolveBulkPlacePatch(row ?? {}, data)
+  const { extra_category_ids: _unknown, ...rest } = fields
+  return rest
+}
+
 export const placeRepo = {
   async list(tripId: number | string, params?: Record<string, unknown>): Promise<{ places: Place[] }> {
     return onlineThenCache(
@@ -143,13 +156,24 @@ export const placeRepo = {
     return result
   },
 
-  async updateMany(tripId: number | string, ids: number[], data: BulkPlacePatch): Promise<{ updated: number[]; count: number }> {
+  /** `known` are rows to read a place from offline when the cache lacks it, such as the store's. */
+  async updateMany(
+    tripId: number | string,
+    ids: number[],
+    data: BulkPlacePatch,
+    known: readonly Place[] = []
+  ): Promise<{ updated: number[]; count: number }> {
     if (isEffectivelyOffline()) {
+      const knownById = new Map(known.map(p => [p.id, p]))
+      const queued: number[] = []
       // Offline fans out one queued PUT per id (mirrors deleteMany's DELETE fan-out).
       for (const id of ids) {
         const existing = await offlineDb.places.get(id)
-        const change = resolveBulkPlacePatch(existing ?? {}, data)
-        if (existing) await offlineDb.places.put({ ...existing, ...change })
+        if (existing) await offlineDb.places.put({ ...existing, ...resolveBulkPlacePatch(existing, data) })
+        const row = existing ?? knownById.get(id)
+        const body = bulkPutBody(row, data)
+        if (Object.keys(body).length === 0) continue
+        queued.push(id)
         const mutId = generateUUID()
         const isTemp = id < 0
         await mutationQueue.enqueue({
@@ -157,14 +181,14 @@ export const placeRepo = {
           tripId: Number(tripId),
           method: 'PUT',
           url: isTemp ? `/trips/${tripId}/places/{id}` : `/trips/${tripId}/places/${id}`,
-          body: change,
+          body,
           resource: 'places',
           entityId: id,
-          baseUpdatedAt: existing?.updated_at ?? null,
+          baseUpdatedAt: row?.updated_at ?? null,
           ...(isTemp ? { tempEntityId: id } : {}),
         })
       }
-      return { updated: ids, count: ids.length }
+      return { updated: queued, count: queued.length }
     }
     const result = await placesApi.bulkUpdate(tripId, ids, data as Parameters<typeof placesApi.bulkUpdate>[2])
     const cached = (await offlineDb.places.bulkGet(ids)).filter((p): p is Place => !!p)

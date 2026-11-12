@@ -38,15 +38,24 @@ interface PlaceEditsOptions
 }
 
 /**
- * The places of a bulk category change grouped by what they held before, each group with
- * the patch that puts it back: its main category, or after an add or remove its own extras.
+ * What puts one place back after a bulk category change: its main category, or after an
+ * add or remove its own extras. A new main that was one of its extras left them, so that
+ * undo hands the extras back as well.
  */
-function priorCategoryGroups(places: Place[], mode: BulkCategoryPick['mode']) {
+function priorCategoryPatch(place: Place, pick: BulkCategoryPick): BulkPlacePatch {
+  const main = place.category_id ?? null
+  const extras = nextExtraCategoryIds(place.extra_category_ids ?? [], main)
+  if (pick.mode !== 'main') return { extra_category_ids: extras }
+  return pick.categoryId !== null && extras.includes(pick.categoryId)
+    ? { category_id: main, extra_category_ids: extras }
+    : { category_id: main }
+}
+
+/** The places of a bulk category change grouped by the patch that puts them back. */
+function priorCategoryGroups(places: Place[], pick: BulkCategoryPick) {
   const groups = new Map<string, { ids: number[]; patch: BulkPlacePatch }>()
   for (const place of places) {
-    const patch: BulkPlacePatch = mode === 'main'
-      ? { category_id: place.category_id ?? null }
-      : { extra_category_ids: nextExtraCategoryIds(place.extra_category_ids ?? [], place.category_id ?? null) }
+    const patch = priorCategoryPatch(place, pick)
     const key = JSON.stringify(patch)
     const group = groups.get(key)
     if (group) group.ids.push(place.id)
@@ -327,7 +336,7 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
   const confirmChangeCategory = useCallback(async (ids: number[], pick: BulkCategoryPick) => {
     if (!ids.length) return
     const captured = useTripStore.getState().places.filter(p => ids.includes(p.id))
-    const undoGroups = priorCategoryGroups(captured, pick.mode)
+    const undoGroups = priorCategoryGroups(captured, pick)
     const patch: BulkPlacePatch = pick.mode === 'main'
       ? { category_id: pick.categoryId }
       : { extra_category_ids: [pick.categoryId], extra_category_mode: pick.mode }

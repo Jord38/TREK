@@ -1,4 +1,4 @@
-// FE-REPO-PLACE-001 to FE-REPO-PLACE-013, FE-REPO-PLACE-030 to FE-REPO-PLACE-031
+// FE-REPO-PLACE-001 to FE-REPO-PLACE-013, FE-REPO-PLACE-030 to FE-REPO-PLACE-034
 // Offline write paths (mutation queue + optimistic Dexie rows) and the bulk
 // online paths, which tests/unit/repo/placeRepo.test.ts does not touch.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -208,6 +208,33 @@ describe('placeRepo.updateMany', () => {
     const rows = await offlineDb.places.bulkGet([102, 103])
     expect(rows.map(row => row?.extra_category_ids)).toEqual([[7, 9], [9]])
     for (const row of rows) expect(row).not.toHaveProperty('extra_category_mode')
+  })
+
+  it('FE-REPO-PLACE-032: offline, a place missing from the cache adds to the extras of the row it is handed', async () => {
+    const known = buildPlace({ id: 104, trip_id: 3, category_id: 1, extra_category_ids: [7], updated_at: '2026-04-04T00:00:00.000Z' })
+
+    await placeRepo.updateMany(3, [104], { extra_category_ids: [9], extra_category_mode: 'add' }, [known])
+
+    const [mutation] = await queue()
+    expect(mutation.body).toStrictEqual({ extra_category_ids: [7, 9] })
+    expect(mutation.baseUpdatedAt).toBe('2026-04-04T00:00:00.000Z')
+    expect(await offlineDb.places.get(104)).toBeUndefined()
+  })
+
+  it('FE-REPO-PLACE-033: offline, an add for a place known nowhere queues no extras to replace with', async () => {
+    await placeRepo.updateMany(3, [105], { extra_category_ids: [9], extra_category_mode: 'add' })
+
+    expect(await queue()).toEqual([])
+  })
+
+  it('FE-REPO-PLACE-034: offline, a new main queues only the main while the cached row drops it from its extras', async () => {
+    await offlineDb.places.put(buildPlace({ id: 106, trip_id: 3, category_id: 1, extra_category_ids: [7] }))
+
+    await placeRepo.updateMany(3, [106], { category_id: 7 })
+
+    const [mutation] = await queue()
+    expect(mutation.body).toStrictEqual({ category_id: 7 })
+    expect(await offlineDb.places.get(106)).toMatchObject({ category_id: 7, extra_category_ids: [] })
   })
 
   it('FE-REPO-PLACE-012: online — calls the bulk endpoint and merges into the cached rows', async () => {

@@ -185,8 +185,8 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
   updatePlacesMany: async (tripId, placeIds, patch) => {
     if (placeIds.length === 0) return
     try {
-      await placeRepo.updateMany(tripId, placeIds, patch)
       const idSet = new Set(placeIds)
+      await placeRepo.updateMany(tripId, placeIds, patch, get().places.filter(p => idSet.has(p.id)))
       set(state => {
         const changes = new Map(state.places.filter(p => idSet.has(p.id)).map(p => [p.id, resolveBulkPlacePatch(p, patch)]))
         // The embedded copy carries no extras, so it takes its pool place's result.

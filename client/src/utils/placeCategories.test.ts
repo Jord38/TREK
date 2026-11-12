@@ -39,6 +39,12 @@ const RESOLVE_TABLE: Array<[string, PlaceCategories, BulkPlacePatch, Partial<Pla
     { extra_category_ids: [3] },
   ],
   [
+    'remove on a place without the field leaves none',
+    { category_id: 1 },
+    { extra_category_ids: [7], extra_category_mode: 'remove' },
+    { extra_category_ids: [] },
+  ],
+  [
     'a patch without categories passes through',
     { category_id: 1, extra_category_ids: [7] },
     { price: 5 },

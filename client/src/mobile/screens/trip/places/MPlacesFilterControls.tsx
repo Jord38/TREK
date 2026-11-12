@@ -1,9 +1,9 @@
 import { ReactNode } from 'react'
-import { Check, MapPin, Star } from 'lucide-react'
+import { Check, EyeOff, MapPin, Star } from 'lucide-react'
 import MChip from '../../../components/MChip'
 import { useTripStore } from '../../../../store/tripStore'
 import { getCategoryIcon } from '../../../../components/shared/categoryIcons'
-import { RATING_FLOORS, UNCATEGORIZED } from '../../../../utils/placesFilter'
+import { RATING_FLOORS, UNCATEGORIZED, splitCategoryFilters, type CategoryFilterMode } from '../../../../utils/placesFilter'
 import { useTranslation } from '../../../../i18n'
 import { usePlacesCategoryFilter } from '../../../../components/Planner/usePlacesPool'
 import type { Category, Place } from '../../../../types'
@@ -14,52 +14,71 @@ import type { Category, Place } from '../../../../types'
  * the user touches, the list and the map markers follow (#1541).
  */
 
-/** 17px (panel) / 19px (row) square checkbox in the demo's act-fill style. */
-export function SquareCheck({ checked, big = false }: { checked: boolean; big?: boolean }) {
+/**
+ * 17px (panel) / 19px (row) square checkbox in the demo's act-fill style. `hidden` swaps
+ * the tick for a crossed eye in an empty square: a category the list leaves out.
+ */
+export function SquareCheck({ checked, hidden = false, big = false }: { checked: boolean; hidden?: boolean; big?: boolean }) {
+  let tone = 'border-[color:var(--m-trackoff)] text-transparent'
+  if (checked) tone = 'border-[color:var(--m-act)] bg-m-act text-m-actfg'
+  else if (hidden) tone = 'border-[color:var(--m-trackoff)] text-m-muted'
+  const Mark = hidden ? EyeOff : Check
   return (
     <span
       className={`flex flex-none items-center justify-center border-[1.5px] ${
         big ? 'h-[19px] w-[19px] rounded-[6px]' : 'h-[17px] w-[17px] rounded-[5px]'
-      } ${checked ? 'border-[color:var(--m-act)] bg-m-act text-m-actfg' : 'border-[color:var(--m-trackoff)] text-transparent'}`}
+      } ${tone}`}
     >
-      <Check size={big ? 12 : 11} strokeWidth={3} />
+      <Mark size={big ? 12 : 11} strokeWidth={hidden ? 2.4 : 3} />
     </span>
   )
 }
 
-function CategoryFilterRow({ checked, onToggle, label, children }: {
-  checked: boolean
+function CategoryFilterRow({ mode, onToggle, label, children }: {
+  mode: CategoryFilterMode | undefined
   onToggle: () => void
   label: string
   children: ReactNode
 }) {
+  const { t } = useTranslation()
+  const hidden = mode === 'hidden'
   return (
     <button
       type="button"
       onClick={onToggle}
       role="checkbox"
-      aria-checked={checked}
+      aria-checked={mode === 'shown'}
+      data-state={mode ?? 'neutral'}
       className="flex min-h-[44px] w-full items-center gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[10px] text-start last:border-b-0"
     >
-      <SquareCheck checked={checked} />
+      <SquareCheck checked={mode === 'shown'} hidden={hidden} />
       {children}
-      <span className="min-w-0 flex-1 truncate text-[0.78125rem] font-medium text-m-ink">{label}</span>
+      <span className={`min-w-0 flex-1 truncate text-[0.78125rem] font-medium ${hidden ? 'text-m-faint line-through' : 'text-m-ink'}`}>{label}</span>
+      {hidden && <span className="sr-only">{t('places.categoryHidden')}</span>}
     </button>
   )
 }
 
-/** The trip's categories as a multi-select, plus "no category" while a place has none. */
+/**
+ * The trip's categories as a three-state list (a tap cycles off, shown, hidden), plus
+ * "no category" while a place has none, under a hint that says how it works.
+ */
 export function MCategoryFilterList({ categories, places }: { categories: Category[]; places: Place[] }) {
   const { t } = useTranslation()
   const { categoryFilters, toggleCategoryFilter: toggle } = usePlacesCategoryFilter()
+  const hiddenCount = splitCategoryFilters(categoryFilters).hidden.length
   return (
     <>
+      <div className="flex items-baseline justify-between gap-[10px] border-b border-[color:var(--m-rowbr)] px-[13px] py-[8px] text-caption text-m-muted">
+        <span>{t('places.categoryFilterHint')}</span>
+        {hiddenCount > 0 && <span className="flex-none font-medium text-m-ink">{t('places.categoriesHidden', { count: hiddenCount })}</span>}
+      </div>
       {categories.map(c => {
         const CatIcon = getCategoryIcon(c.icon)
         return (
           <CategoryFilterRow
             key={c.id}
-            checked={categoryFilters.has(String(c.id))}
+            mode={categoryFilters.get(String(c.id))}
             onToggle={() => toggle(String(c.id))}
             label={c.name}
           >
@@ -69,7 +88,7 @@ export function MCategoryFilterList({ categories, places }: { categories: Catego
       })}
       {places.some(p => p.category_id == null) && (
         <CategoryFilterRow
-          checked={categoryFilters.has(UNCATEGORIZED)}
+          mode={categoryFilters.get(UNCATEGORIZED)}
           onToggle={() => toggle(UNCATEGORIZED)}
           label={t('places.noCategory')}
         >

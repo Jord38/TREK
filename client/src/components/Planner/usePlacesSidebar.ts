@@ -15,6 +15,7 @@ import { placeToSaveTarget } from '../Collections/saveTarget'
 import type { Place, Category, Day, AssignmentsMap } from '../../types'
 import { getGoogleMapsUrlForPlace } from './placeGoogleMaps'
 import { placeMatchesSearch } from '../../utils/placeSearch'
+import type { BulkCategoryPick } from '../../utils/placeCategories'
 import { matchesCategoryFilter, matchesPlacesFilter } from '../../utils/placesFilter'
 import { safeHttpUrl } from '../../utils/safeUrl'
 import { plannedPlaceIds, plannedPlaceIdsForDay, type PlannedAccommodation } from '../../utils/plannedPlaces'
@@ -58,7 +59,7 @@ export interface PlacesSidebarProps {
   onDeletePlace: (placeId: number) => void
   onBulkDeletePlaces?: (ids: number[]) => void
   onBulkDeleteConfirm?: (ids: number[]) => void
-  onBulkChangeCategory?: (ids: number[], categoryId: number | null) => void
+  onBulkChangeCategory?: (ids: number[], pick: BulkCategoryPick) => void
   days: Day[]
   isMobile: boolean
   pushUndo?: (label: string, undoFn: () => Promise<void> | void) => void

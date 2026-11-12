@@ -1,4 +1,4 @@
-// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-020
+// FE-TP-PLACEEDITS-001 to FE-TP-PLACEEDITS-021
 //
 // Writes to the trip's places, driven straight through usePlaceEdits. The store holds
 // the places and day lists the delete and category handlers capture for their undo,
@@ -342,17 +342,17 @@ describe('usePlaceEdits', () => {
     await act(async () => { await result.current.confirmDeletePlaces([1]) })
     expect(toast.error).toHaveBeenLastCalledWith('common.unknownError')
 
-    await act(async () => { await result.current.confirmChangeCategory([98], 4) })
+    await act(async () => { await result.current.confirmChangeCategory([98], { mode: 'main', categoryId: 4 }) })
     expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [98], { category_id: 4 })
     expect(fixed.pushUndo).not.toHaveBeenCalled()
 
-    await act(async () => { await result.current.confirmChangeCategory([1, 2], 4) })
+    await act(async () => { await result.current.confirmChangeCategory([1, 2], { mode: 'main', categoryId: 4 }) })
     await act(async () => { await lastUndo()() })
     expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [1], { category_id: 3 })
     expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [2], { category_id: null })
 
     actions.updatePlacesMany.mockRejectedValueOnce('nope')
-    await act(async () => { await result.current.confirmChangeCategory([1], 4) })
+    await act(async () => { await result.current.confirmChangeCategory([1], { mode: 'main', categoryId: 4 }) })
     expect(toast.error).toHaveBeenLastCalledWith('common.unknownError')
   })
 
@@ -458,9 +458,28 @@ describe('usePlaceEdits', () => {
   it('FE-TP-PLACEEDITS-016: a category move is tied to its places, so deleting one drops it', async () => {
     const { result } = renderEdits()
 
-    await act(async () => { await result.current.confirmChangeCategory([1, 2], 4) })
+    await act(async () => { await result.current.confirmChangeCategory([1, 2], { mode: 'main', categoryId: 4 }) })
 
     expect(fixed.pushUndo).toHaveBeenCalledWith('undo.changeCategory', expect.any(Function), undefined, [1, 2])
+  })
+
+  it('FE-TP-PLACEEDITS-021: confirmChangeCategory add mode sends the add patch, and undo gives each place back its own extras', async () => {
+    useTripStore.setState({
+      places: [{ ...lake, extra_category_ids: [7] }, { ...castle, extra_category_ids: [] }],
+    })
+    const { result } = renderEdits()
+
+    await act(async () => { await result.current.confirmChangeCategory([1, 2], { mode: 'add', categoryId: 7 }) })
+    expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [1, 2], { extra_category_ids: [7], extra_category_mode: 'add' })
+    expect(toast.success).toHaveBeenCalledWith('places.categoryChanged {"count":2}')
+    expect(fixed.pushUndo).toHaveBeenCalledWith('undo.changeCategory', expect.any(Function), undefined, [1, 2])
+
+    actions.updatePlacesMany.mockClear()
+    await act(async () => { await lastUndo()() })
+    expect(actions.updatePlacesMany.mock.calls).toStrictEqual([
+      [42, [1], { extra_category_ids: [7] }],
+      [42, [2], { extra_category_ids: [] }],
+    ])
   })
 
   it('FE-TP-PLACEEDITS-017: offline, a save with new files is refused before anything is written', async () => {

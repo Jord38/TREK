@@ -2,14 +2,17 @@ import { useId } from 'react'
 import { MapPin, Tag } from 'lucide-react'
 import { getCategoryIcon } from '../shared/categoryIcons'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT, fs } from '../shared/DialogShell'
+import { Segmented } from '../shared/dialogParts'
 import { useTranslation } from '../../i18n'
 import { tintOf } from './planParts'
+import { BULK_CATEGORY_MODES, useBulkCategoryPick } from './useBulkCategoryPick'
 import type { Category } from '../../types'
+import type { BulkCategoryPick } from '../../utils/placeCategories'
 
 interface PlacesBulkCategoryModalProps {
   count: number
   categories: Category[]
-  onPick: (categoryId: number | null) => void
+  onPick: (pick: BulkCategoryPick) => void
   onClose: () => void
 }
 
@@ -37,12 +40,14 @@ export function CategoryTile({ category, size = 24 }: { category?: Pick<Category
 const ROW = 'flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-start hover:bg-surface-hover'
 
 /**
- * Popup for the Places selection toolbar: pick one category to apply to every
- * currently-selected place. Clicking a row applies it at once and closes.
+ * Popup for the Places selection toolbar: pick one category to set as the main one of
+ * every currently-selected place, or to add to or remove from their extras. Clicking a
+ * row applies it at once and closes.
  */
 export function PlacesBulkCategoryModal({ count, categories, onPick, onClose }: PlacesBulkCategoryModalProps) {
   const { t } = useTranslation()
   const titleId = useId()
+  const { mode, setMode, pick } = useBulkCategoryPick()
   return (
     <DialogShell
       onClose={onClose}
@@ -65,18 +70,29 @@ export function PlacesBulkCategoryModal({ count, categories, onPick, onClose }: 
         </DialogFooter>
       )}
     >
+      <Segmented<BulkCategoryPick['mode']>
+        value={mode}
+        onChange={setMode}
+        label={t('places.changeCategory')}
+        fill
+        options={BULK_CATEGORY_MODES.map(m => ({ value: m.mode, label: t(m.labelKey) }))}
+      />
       <div className="flex flex-col gap-0.5 rounded-[14px] border border-edge-faint bg-surface-secondary p-1.5">
         {categories.map(c => (
-          <button type="button" key={c.id} onClick={() => onPick(c.id)} className={ROW} style={fs(13, 'body')}>
+          <button type="button" key={c.id} onClick={() => onPick(pick(c.id))} className={ROW} style={fs(13, 'body')}>
             <CategoryTile category={c} size={28} />
             <span className="min-w-0 flex-1 truncate font-medium text-content">{c.name}</span>
           </button>
         ))}
-        {categories.length > 0 && <div className="mx-2 my-1 h-px bg-edge-faint" />}
-        <button type="button" onClick={() => onPick(null)} className={ROW} style={fs(13, 'body')}>
-          <CategoryTile size={28} />
-          <span className="min-w-0 flex-1 truncate font-medium text-content-muted">{t('places.noCategory')}</span>
-        </button>
+        {mode === 'main' && (
+          <>
+            {categories.length > 0 && <div className="mx-2 my-1 h-px bg-edge-faint" />}
+            <button type="button" onClick={() => onPick(pick(null))} className={ROW} style={fs(13, 'body')}>
+              <CategoryTile size={28} />
+              <span className="min-w-0 flex-1 truncate font-medium text-content-muted">{t('places.noCategory')}</span>
+            </button>
+          </>
+        )}
       </div>
     </DialogShell>
   )

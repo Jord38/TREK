@@ -4,6 +4,7 @@ import { mutationQueue, generateUUID, nextTempId } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
 import type { Place } from '../types'
+import { resolveBulkPlacePatch, type BulkPlacePatch } from '../utils/placeCategories'
 
 /**
  * What of a write the optimistic row keeps. `fieldOrigins` says which fields the
@@ -142,12 +143,13 @@ export const placeRepo = {
     return result
   },
 
-  async updateMany(tripId: number | string, ids: number[], data: Record<string, unknown>): Promise<{ updated: number[]; count: number }> {
+  async updateMany(tripId: number | string, ids: number[], data: BulkPlacePatch): Promise<{ updated: number[]; count: number }> {
     if (isEffectivelyOffline()) {
       // Offline fans out one queued PUT per id (mirrors deleteMany's DELETE fan-out).
       for (const id of ids) {
         const existing = await offlineDb.places.get(id)
-        if (existing) await offlineDb.places.put({ ...existing, ...(data as Partial<Place>) })
+        const change = resolveBulkPlacePatch(existing ?? {}, data)
+        if (existing) await offlineDb.places.put({ ...existing, ...change })
         const mutId = generateUUID()
         const isTemp = id < 0
         await mutationQueue.enqueue({
@@ -155,7 +157,7 @@ export const placeRepo = {
           tripId: Number(tripId),
           method: 'PUT',
           url: isTemp ? `/trips/${tripId}/places/{id}` : `/trips/${tripId}/places/${id}`,
-          body: data,
+          body: change,
           resource: 'places',
           entityId: id,
           baseUpdatedAt: existing?.updated_at ?? null,
@@ -165,8 +167,8 @@ export const placeRepo = {
       return { updated: ids, count: ids.length }
     }
     const result = await placesApi.bulkUpdate(tripId, ids, data as Parameters<typeof placesApi.bulkUpdate>[2])
-    const cached = await offlineDb.places.bulkGet(ids)
-    await offlineDb.places.bulkPut(cached.filter(Boolean).map(p => ({ ...(p as Place), ...(data as Partial<Place>) })))
+    const cached = (await offlineDb.places.bulkGet(ids)).filter((p): p is Place => !!p)
+    await offlineDb.places.bulkPut(cached.map(p => ({ ...p, ...resolveBulkPlacePatch(p, data) })))
     return result
   },
 }

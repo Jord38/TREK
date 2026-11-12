@@ -1556,7 +1556,7 @@ describe('useTripPlanner — place CRUD', () => {
     })
 
     const { result } = await renderPlanner()
-    await act(async () => { await result.current.confirmChangeCategory([1, 2, 3], 9) })
+    await act(async () => { await result.current.confirmChangeCategory([1, 2, 3], { mode: 'main', categoryId: 9 }) })
 
     expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [1, 2, 3], { category_id: 9 })
 
@@ -1570,10 +1570,10 @@ describe('useTripPlanner — place CRUD', () => {
     actions.updatePlacesMany.mockRejectedValue(new Error('denied'))
 
     const { result } = await renderPlanner()
-    await act(async () => { await result.current.confirmChangeCategory([], 1) })
+    await act(async () => { await result.current.confirmChangeCategory([], { mode: 'main', categoryId: 1 }) })
     expect(actions.updatePlacesMany).not.toHaveBeenCalled()
 
-    await act(async () => { await result.current.confirmChangeCategory([1], 1) })
+    await act(async () => { await result.current.confirmChangeCategory([1], { mode: 'main', categoryId: 1 }) })
     expect(toasts.some(t => t.message === 'denied')).toBe(true)
   })
 })

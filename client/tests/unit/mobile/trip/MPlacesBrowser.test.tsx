@@ -307,7 +307,7 @@ describe('MPlacesBrowser', () => {
 
     expect(screen.getByRole('dialog', { name: 'Change category' })).toBeInTheDocument()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Food' })) })
-    expect(planner.confirmChangeCategory).toHaveBeenCalledWith([1], 2)
+    expect(planner.confirmChangeCategory).toHaveBeenCalledWith([1], { mode: 'main', categoryId: 2 })
     expect(screen.queryByText(/places.selectionCount/)).not.toBeInTheDocument()
   })
 

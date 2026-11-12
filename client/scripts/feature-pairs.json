@@ -621,6 +621,12 @@
       "mobile": ["src/mobile/screens/trip/sheets/MPlaceSheet.tsx"]
     },
     {
+      "feature": "Places bulk category",
+      "hooks": ["src/components/Planner/useBulkCategoryPick.ts"],
+      "desktop": ["src/components/Planner/PlacesBulkCategoryModal.tsx"],
+      "mobile": ["src/mobile/screens/trip/places/MPlacesBulkCategorySheet.tsx"]
+    },
+    {
       "feature": "Places pool list",
       "hooks": ["src/components/Planner/usePlacesPool.ts"],
       "desktop": ["src/components/Planner/PlacesSidebarHeader.tsx", "src/components/Planner/usePlacesSidebar.ts"],
@@ -1045,7 +1051,6 @@
     "src/mobile/screens/trip/dockTabs.ts": "Phone only helper that picks which trip tabs get a seat in the mobile dock.",
     "src/mobile/screens/trip/lib/dayNotes.ts": "Phone only helper that splits a leading time off a day note for the plan timeline.",
     "src/mobile/screens/trip/map/MMapArea.tsx": "Phone map stage framing; already shares usePoiExplore and useMergedMapPois with the desktop trip planner.",
-    "src/mobile/screens/trip/places/MPlacesBulkCategorySheet.tsx": "Markup only; categories and the pick handler come through props from MPlacesBrowser.",
     "src/mobile/screens/trip/places/MPlacesToursModeSwitch.tsx": "Markup only places or tours toggle; value and onChange come through props from MPlacesBrowser.",
     "src/mobile/screens/trip/places/placesBrowserModel.ts": "Phone pool helpers over the shared utils/placesFilter, placeSearch and plannedPlaces.",
     "src/mobile/screens/trip/plan/MPlanTimelineRows.tsx": "Markup only timeline rows; row data comes from MPlanTimeline and planTimelineModel.",

@@ -1,4 +1,4 @@
-// FE-REPO-PLACE-001 to FE-REPO-PLACE-013, FE-REPO-PLACE-030
+// FE-REPO-PLACE-001 to FE-REPO-PLACE-013, FE-REPO-PLACE-030 to FE-REPO-PLACE-031
 // Offline write paths (mutation queue + optimistic Dexie rows) and the bulk
 // online paths, which tests/unit/repo/placeRepo.test.ts does not touch.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -193,6 +193,21 @@ describe('placeRepo.updateMany', () => {
     expect(mutation.url).toBe('/trips/3/places/{id}')
     expect(mutation.tempEntityId).toBe(-11)
     expect(mutation.baseUpdatedAt).toBeNull()
+  })
+
+  it("FE-REPO-PLACE-031: offline bulk add queues one PUT per place carrying that place's resulting extras and no mode", async () => {
+    await offlineDb.places.bulkPut([
+      buildPlace({ id: 102, trip_id: 3, category_id: 1, extra_category_ids: [7] }),
+      buildPlace({ id: 103, trip_id: 3, category_id: 1, extra_category_ids: [] }),
+    ])
+
+    await placeRepo.updateMany(3, [102, 103], { extra_category_ids: [9], extra_category_mode: 'add' })
+
+    // A replayed add would be a replace on the single-place route, so each body holds the place's own result.
+    expect((await queue()).map(m => m.body)).toStrictEqual([{ extra_category_ids: [7, 9] }, { extra_category_ids: [9] }])
+    const rows = await offlineDb.places.bulkGet([102, 103])
+    expect(rows.map(row => row?.extra_category_ids)).toEqual([[7, 9], [9]])
+    for (const row of rows) expect(row).not.toHaveProperty('extra_category_mode')
   })
 
   it('FE-REPO-PLACE-012: online — calls the bulk endpoint and merges into the cached rows', async () => {

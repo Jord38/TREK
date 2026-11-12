@@ -1,4 +1,4 @@
-// FE-PLANNER-BULKCAT-001 to FE-PLANNER-BULKCAT-004
+// FE-PLANNER-BULKCAT-001 to FE-PLANNER-BULKCAT-006
 import { render, screen, fireEvent } from '../../../tests/helpers/render';
 import { buildCategory } from '../../../tests/helpers/factories';
 import { PlacesBulkCategoryModal, CategoryTile } from './PlacesBulkCategoryModal';
@@ -16,14 +16,14 @@ describe('PlacesBulkCategoryModal', () => {
     const onPick = vi.fn();
     render(<PlacesBulkCategoryModal count={1} categories={CATS} onPick={onPick} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Food' }));
-    expect(onPick).toHaveBeenCalledWith(2);
+    expect(onPick).toHaveBeenCalledWith({ mode: 'main', categoryId: 2 });
   });
 
   it('FE-PLANNER-BULKCAT-003: "No Category" clears it, even with no categories to offer', () => {
     const onPick = vi.fn();
     render(<PlacesBulkCategoryModal count={1} categories={[]} onPick={onPick} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'No Category' }));
-    expect(onPick).toHaveBeenCalledWith(null);
+    expect(onPick).toHaveBeenCalledWith({ mode: 'main', categoryId: null });
   });
 
   it('FE-PLANNER-BULKCAT-004: Cancel, the X and Escape close without picking', () => {
@@ -35,6 +35,17 @@ describe('PlacesBulkCategoryModal', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(3);
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('FE-PLANNER-BULKCAT-006: switching to Add hides "No Category", and a category tap hands an add pick', () => {
+    const onPick = vi.fn();
+    render(<PlacesBulkCategoryModal count={2} categories={CATS} onPick={onPick} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Main category' })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.queryByRole('button', { name: 'No Category' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Museum' }));
+    expect(onPick).toHaveBeenCalledWith({ mode: 'add', categoryId: 1 });
   });
 });
 

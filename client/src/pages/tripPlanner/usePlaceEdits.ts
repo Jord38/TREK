@@ -1,3 +1,4 @@
+import { nextExtraCategoryIds } from '@trek/shared'
 import { useCallback, useMemo, useState } from 'react'
 import { roadtripInsertion } from '../../components/Roadtrip/dayWindow'
 import { reanchorAfterInsert } from '../../components/Roadtrip/roadtripModel'
@@ -9,6 +10,7 @@ import { useAuthStore } from '../../store/authStore'
 import { useTripStore, type TripStoreState } from '../../store/tripStore'
 import { isEffectivelyOffline } from '../../sync/networkMode'
 import type { Accommodation, Place } from '../../types'
+import type { BulkCategoryPick, BulkPlacePatch } from '../../utils/placeCategories'
 import { savePendingImage, takePendingImage } from './placeImageSave'
 import { capturePlaceVisits, deleteLosesDependents, restorePlace } from './placeUndo'
 import type { PlannerBase, PlannerHistory } from './plannerTypes'
@@ -36,10 +38,28 @@ interface PlaceEditsOptions
 }
 
 /**
+ * The places of a bulk category change grouped by what they held before, each group with
+ * the patch that puts it back: its main category, or after an add or remove its own extras.
+ */
+function priorCategoryGroups(places: Place[], mode: BulkCategoryPick['mode']) {
+  const groups = new Map<string, { ids: number[]; patch: BulkPlacePatch }>()
+  for (const place of places) {
+    const patch: BulkPlacePatch = mode === 'main'
+      ? { category_id: place.category_id ?? null }
+      : { extra_category_ids: nextExtraCategoryIds(place.extra_category_ids ?? [], place.category_id ?? null) }
+    const key = JSON.stringify(patch)
+    const group = groups.get(key)
+    if (group) group.ids.push(place.id)
+    else groups.set(key, { ids: [place.id], patch })
+  }
+  return [...groups.values()]
+}
+
+/**
  * Writes to the trip's places, each with its undo: saving the place form, including the
  * day it was added from and the vias that stop pushes along, deleting one place, a tour
  * or several places with the booked nights the question warns about, and moving
- * several places to another category.
+ * several places to another category or adding one to or removing one from their extras.
  *
  * Nothing here runs an effect, so where useTripPlanner calls it changes nothing.
  */
@@ -304,26 +324,19 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
     } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }
   }, [deletePlaceIds, tripId, toast, selectedPlaceId, selectedDayId, updateRouteForDay, pushUndo, captureForUndo, afterDelete, reloadTourPlaceIds, isTourPlace])
 
-  const confirmChangeCategory = useCallback(async (ids: number[], categoryId: number | null) => {
+  const confirmChangeCategory = useCallback(async (ids: number[], pick: BulkCategoryPick) => {
     if (!ids.length) return
-    const state = useTripStore.getState()
-    // Capture each place's prior category so undo can restore them per group.
-    const captured = state.places.filter(p => ids.includes(p.id)).map(p => ({ id: p.id, prev: p.category_id ?? null }))
+    const captured = useTripStore.getState().places.filter(p => ids.includes(p.id))
+    const undoGroups = priorCategoryGroups(captured, pick.mode)
+    const patch: BulkPlacePatch = pick.mode === 'main'
+      ? { category_id: pick.categoryId }
+      : { extra_category_ids: [pick.categoryId], extra_category_mode: pick.mode }
     try {
-      await tripActions.updatePlacesMany(tripId, ids, { category_id: categoryId })
+      await tripActions.updatePlacesMany(tripId, ids, patch)
       toast.success(t('places.categoryChanged', { count: ids.length }))
       if (captured.length > 0) {
         pushUndo(t('undo.changeCategory'), async () => {
-          // Group the captured ids by their prior category so each set is restored
-          // in one call ('null' key = previously uncategorized).
-          const byPrev: Record<string, number[]> = {}
-          for (const { id, prev } of captured) {
-            const key = prev === null ? 'null' : String(prev)
-            ;(byPrev[key] ??= []).push(id)
-          }
-          for (const [key, group] of Object.entries(byPrev)) {
-            await tripActions.updatePlacesMany(tripId, group, { category_id: key === 'null' ? null : Number(key) })
-          }
+          for (const group of undoGroups) await tripActions.updatePlacesMany(tripId, group.ids, group.patch)
         }, undefined, captured.map(({ id }) => id))
       }
     } catch (err: unknown) { toast.error(err instanceof Error ? err.message : t('common.unknownError')) }

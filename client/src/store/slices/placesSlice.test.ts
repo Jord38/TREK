@@ -1,4 +1,4 @@
-// FE-TSLICE-PLACE-001 to FE-TSLICE-PLACE-015 (image upload, ratings, bulk ops, error paths)
+// FE-TSLICE-PLACE-001 to FE-TSLICE-PLACE-016 (image upload, ratings, bulk ops, error paths)
 import { http, HttpResponse } from 'msw';
 import { server } from '../../../tests/helpers/msw/server';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
@@ -266,6 +266,28 @@ describe('placesSlice', () => {
         useTripStore.getState().updatePlacesMany(1, [10], { category_id: 99 }),
       ).rejects.toThrow('Unknown category');
       expect(useTripStore.getState().places[0].category_id).toBe(1);
+    });
+
+    it('FE-TSLICE-PLACE-016: updatePlacesMany in add mode leaves each place with its own union and no extra_category_mode key', async () => {
+      const a = buildPlace({ id: 10, trip_id: 1, category_id: 1, extra_category_ids: [7] });
+      const b = buildPlace({ id: 20, trip_id: 1, category_id: 1, extra_category_ids: [] });
+      // The day plan embeds a place without its extras, as the server sends it.
+      const { extra_category_ids: _extras, ...embedded } = a;
+      seedStore(useTripStore, {
+        places: [a, b],
+        assignments: { '9': [buildAssignment({ id: 900, day_id: 9, place: embedded })] },
+      });
+      server.use(
+        http.post('/api/trips/1/places/bulk-update', () => HttpResponse.json({ updated: [10, 20], count: 2 })),
+      );
+
+      await useTripStore.getState().updatePlacesMany(1, [10, 20], { extra_category_ids: [9], extra_category_mode: 'add' });
+
+      const { places, assignments } = useTripStore.getState();
+      const visit = assignments['9'][0].place;
+      expect(places.map(p => p.extra_category_ids)).toEqual([[7, 9], [9]]);
+      expect(visit).toMatchObject({ extra_category_ids: [7, 9] });
+      for (const place of [...places, visit]) expect(place).not.toHaveProperty('extra_category_mode');
     });
   });
 

@@ -116,6 +116,6 @@ import { MulterModule } from '@nestjs/platform-express';
     PlaceExtraCategoriesService,
   ],
   // The origin bookkeeping too: the booking import writes places as well.
-  exports: [PlacesService, PlaceOriginsService],
+  exports: [PlacesService, PlaceOriginsService, PlaceExtraCategoriesService],
 })
 export class PlacesModule {}

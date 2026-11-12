@@ -1,5 +1,5 @@
 import { Categories } from '../../db/entities/Categories.entity';
-import type { CategoriesRepository } from '../../db/repositories/Categories.repository';
+import type { CategoriesRepository, CopyPairs } from '../../db/repositories/Categories.repository';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 import { nextExtraCategoryIds, type ExtraCategoryChange } from '@trek/shared';
@@ -16,6 +16,11 @@ export class PlaceExtraCategoriesService {
       (extrasByPlaceId[place_id] ??= []).push(category_id);
     }
     return extrasByPlaceId;
+  }
+
+  /** Files each `[from, to]` copy under the extra categories of its original. The caller holds the transaction. */
+  async copy(copies: CopyPairs): Promise<void> {
+    await this.categoriesRepo.copyPlaceExtras(copies);
   }
 
   /**

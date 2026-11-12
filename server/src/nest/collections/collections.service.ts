@@ -75,6 +75,7 @@ import type {
 import { NotificationsService } from '../notifications/notifications.service';
 import { PlaceImportService, type ExportedCollectionFile } from '../place-import/place-import.service';
 import { UnitOfWork } from '../database/unit-of-work';
+import { loadCollectionPlaceRelations, loadLabelIdsByPlaceIds } from './collection-place-relations';
 import { parseLinks, serializeLinks } from './collections.helpers';
 
 // Errors: a DomainError carrying a status; TrekExceptionFilter maps it to that code with an `{ error }` body.
@@ -188,59 +189,25 @@ export class CollectionsService {
   // Hydration helpers
   // -------------------------------------------------------------------------
 
-  private async loadTagsByCollectionPlaceIds(placeIds: number[]): Promise<Record<number, { id: number; name: string; color: string }[]>> {
-    const out: Record<number, { id: number; name: string; color: string }[]> = {};
-    const rows = await this.collectionsRepo.loadTagsByPlaceIds(placeIds);
-    for (const r of rows) {
-      if (!out[r.pid]) out[r.pid] = [];
-      out[r.pid].push({ id: r.id, name: r.name, color: r.color });
-    }
-    return out;
-  }
-
   /** A list's own label definitions, in display order. */
   private async loadLabelsByCollection(collectionId: number): Promise<CollectionLabel[]> {
     return this.labels.listByCollection(collectionId);
   }
 
-  /** Assigned label ids per place, batched (mirrors loadTagsByCollectionPlaceIds). */
-  private async loadLabelIdsByPlaceIds(placeIds: number[]): Promise<Record<number, number[]>> {
-    const out: Record<number, number[]> = {};
-    const rows = await this.collectionsRepo.loadLabelIdsByPlaceIds(placeIds);
-    for (const r of rows) {
-      if (!out[r.pid]) out[r.pid] = [];
-      out[r.pid].push(r.label_id);
-    }
-    return out;
-  }
-
-  /** Per-voter rating rows (#1435), batched (mirrors loadTagsByCollectionPlaceIds). */
-  private async loadRatingsByCollectionPlaceIds(placeIds: number[]): Promise<Record<number, { user_id: number; username: string; avatar: string | null; rating: number }[]>> {
-    const out: Record<number, { user_id: number; username: string; avatar: string | null; rating: number }[]> = {};
-    const rows = await this.collectionsRepo.loadRatingsByPlaceIds(placeIds);
-    for (const { pid, ...rest } of rows) {
-      if (!out[pid]) out[pid] = [];
-      out[pid].push(rest);
-    }
-    return out;
-  }
-
   private async hydratePlaces(rows: PlaceRow[]): Promise<CollectionPlace[]> {
-    const ids = rows.map(r => r.id);
-    const tagsByPlace = await this.loadTagsByCollectionPlaceIds(ids);
-    const labelsByPlace = await this.loadLabelIdsByPlaceIds(ids);
-    const ratingsByPlace = await this.loadRatingsByCollectionPlaceIds(ids);
+    const rel = await loadCollectionPlaceRelations(this.collectionsRepo, this.categories, rows.map(r => r.id));
     return rows.map(r => {
       const { category_name, category_color, category_icon, ...rest } = r;
-      const ratings = ratingsByPlace[r.id] || [];
+      const ratings = rel.ratings[r.id] || [];
       return {
         ...rest,
         links: parseLinks((r as { links?: unknown }).links),
         category: r.category_id
           ? { id: r.category_id, name: category_name ?? '', color: category_color ?? null, icon: category_icon ?? null }
           : undefined,
-        tags: tagsByPlace[r.id] || [],
-        label_ids: labelsByPlace[r.id] || [],
+        tags: rel.tags[r.id] || [],
+        label_ids: rel.labelIds[r.id] || [],
+        extra_category_ids: rel.extraCategoryIds[r.id] ?? [],
         ratings,
         rating_avg: ratings.length > 0 ? ratings.reduce((s, x) => s + x.rating, 0) / ratings.length : null,
         rating_count: ratings.length,
@@ -329,7 +296,7 @@ export class CollectionsService {
     const labelNameById = new Map(labels.map(l => [l.id, l.name]));
 
     const rows = await this.collectionsRepo.listPlaceRows(id);
-    const labelIdsByPlace = await this.loadLabelIdsByPlaceIds(rows.map(r => r.id));
+    const labelIdsByPlace = await loadLabelIdsByPlaceIds(this.collectionsRepo, rows.map(r => r.id));
 
     const places: CollectionFilePlace[] = rows.map(row => ({
       name: row.name,
@@ -746,6 +713,7 @@ export class CollectionsService {
         (await this.tripPlaces.existsInTrip(body.source_place_id, body.source_trip_id))
       ) {
         await this.copyTripRatings(body.source_place_id, id, body.collection_id);
+        await this.categories.copyPlaceExtrasToCollectionPlaces([[body.source_place_id, id]]);
       }
       return id;
     });
@@ -826,6 +794,7 @@ export class CollectionsService {
     const ownerId = await this.ownerOf(collectionId);
     let copied = 0;
     const skipped: { id: number; name: string }[] = [];
+    const savedCopies: [number, number][] = []; // [trip place id, saved place id]
     // The whole batch is one logical write — atomic since the post-fold quirk pass.
     await this.uow.transactional(async () => {
       for (const placeId of placeIds) {
@@ -860,8 +829,10 @@ export class CollectionsService {
           status: 'idea', source_trip_id: tripId, source_place_id: placeId, links: null,
         });
         await this.copyTripRatings(placeId, newId, collectionId);
+        savedCopies.push([placeId, newId]);
         copied++;
       }
+      await this.categories.copyPlaceExtrasToCollectionPlaces(savedCopies);
     });
     if (copied > 0) await this.notifyCollectionUsers(collectionId, socketId, 'collections:updated');
     return { copied, skipped };
@@ -1133,6 +1104,8 @@ export class CollectionsService {
         trackInsertedInDedupSet(s, dedup);
         created.push({ id: newPlaceId, source_id: s.id });
       }
+      const placeCopies = created.map(({ id, source_id }): [number, number] => [source_id, id]);
+      await this.categories.copyCollectionPlaceExtrasToPlaces(placeCopies);
     });
     const rows = await Promise.all(created.map(({ id }) => this.tripPlaces.findWithTagsAndRatings(id))); // reads only
     for (const [i, place] of rows.entries()) {

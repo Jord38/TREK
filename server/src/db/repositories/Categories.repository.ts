@@ -22,6 +22,23 @@ const _categoryRowKeys: AssertRowKeys<CategoryRow, Categories> = true;
  */
 type PlaceCategoriesKyselyDB = Pick<DB, 'place_categories'>;
 
+/** `collection_place_categories`, the same pivot for a place saved in a collection. */
+type CollectionPlaceCategoriesKyselyDB = Pick<DB, 'collection_place_categories'>;
+
+/** `[from, to]` pairs of ids, `to` being a copy of `from`. */
+export type CopyPairs = [from: number, to: number][];
+
+/** A `[copy, category]` pair for each extra category of each original, once for every copy made of it. */
+function carriedExtras(copies: CopyPairs, extras: { original: number; category_id: number }[]): [number, number][] {
+  const categoriesOf = new Map<number, number[]>();
+  for (const { original, category_id } of extras) {
+    categoriesOf.set(original, [...(categoriesOf.get(original) ?? []), category_id]);
+  }
+  return copies.flatMap(([from, to]) =>
+    (categoriesOf.get(from) ?? []).map((category_id): [number, number] => [to, category_id]),
+  );
+}
+
 export class CategoriesRepository extends TrekRepository<Categories> {
   /** `SELECT * FROM categories ORDER BY name ASC` */
   async list(): Promise<CategoryRow[]> {
@@ -176,6 +193,65 @@ export class CategoriesRepository extends TrekRepository<Categories> {
     await this.kysely<PlaceCategoriesKyselyDB>()
       .insertInto('place_categories')
       .values(category_ids.map((category_id) => ({ place_id, category_id })))
+      .onConflict((oc) => oc.columns(['place_id', 'category_id']).doNothing())
+      .execute();
+  }
+
+  /** The extra categories of each of the saved places, one pair per saved place and category, ordered by category. */
+  async listCollectionPlaceExtras(
+    collectionPlaceIds: number[],
+  ): Promise<{ collection_place_id: number; category_id: number }[]> {
+    if (collectionPlaceIds.length === 0) return [];
+    return await this.kysely<CollectionPlaceCategoriesKyselyDB>()
+      .selectFrom('collection_place_categories')
+      .select(['collection_place_id', 'category_id'])
+      .where('collection_place_id', 'in', collectionPlaceIds)
+      .orderBy('category_id')
+      .execute();
+  }
+
+  /** Files each trip place copy under the extra categories of its original: one read, one insert if any was found. */
+  async copyPlaceExtras(copies: CopyPairs): Promise<void> {
+    const extras = await this.listPlaceExtras(copies.map(([from]) => from));
+    await this.insertCopiedPlaceExtras(
+      carriedExtras(
+        copies,
+        extras.map((extra) => ({ original: extra.place_id, category_id: extra.category_id })),
+      ),
+    );
+  }
+
+  /** Files each saved copy of a trip place under the extra categories of that place: one read, one insert if any. */
+  async copyPlaceExtrasToCollectionPlaces(copies: CopyPairs): Promise<void> {
+    const extras = await this.listPlaceExtras(copies.map(([from]) => from));
+    const rows = carriedExtras(
+      copies,
+      extras.map((extra) => ({ original: extra.place_id, category_id: extra.category_id })),
+    ).map(([collection_place_id, category_id]) => ({ collection_place_id, category_id }));
+    if (rows.length === 0) return;
+    await this.kysely<CollectionPlaceCategoriesKyselyDB>()
+      .insertInto('collection_place_categories')
+      .values(rows)
+      .onConflict((oc) => oc.columns(['collection_place_id', 'category_id']).doNothing())
+      .execute();
+  }
+
+  /** Files each trip copy of a saved place under the extra categories of that place: one read, one insert if any. */
+  async copyCollectionPlaceExtrasToPlaces(copies: CopyPairs): Promise<void> {
+    const extras = await this.listCollectionPlaceExtras(copies.map(([from]) => from));
+    await this.insertCopiedPlaceExtras(
+      carriedExtras(
+        copies,
+        extras.map((extra) => ({ original: extra.collection_place_id, category_id: extra.category_id })),
+      ),
+    );
+  }
+
+  private async insertCopiedPlaceExtras(pairs: [number, number][]): Promise<void> {
+    if (pairs.length === 0) return;
+    await this.kysely<PlaceCategoriesKyselyDB>()
+      .insertInto('place_categories')
+      .values(pairs.map(([place_id, category_id]) => ({ place_id, category_id })))
       .onConflict((oc) => oc.columns(['place_id', 'category_id']).doNothing())
       .execute();
   }

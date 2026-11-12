@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { buildPlace } from '../../tests/helpers/factories'
 import {
   RATING_FLOORS, countActivePlacesFilters, matchesCategoryFilter, matchesPlacesFilter,
-  matchesPoolFilter, matchesRatingFloor, nextCategoryFilterMode,
+  matchesPoolFilter, matchesRatingFloor, nextCategoryFilterMode, splitCategoryFilters,
   type CategoryFilterMode,
 } from './placesFilter'
 
@@ -97,5 +97,11 @@ describe('placesFilter', () => {
     expect(nextCategoryFilterMode(undefined)).toBe('shown')
     expect(nextCategoryFilterMode('shown')).toBe('hidden')
     expect(nextCategoryFilterMode('hidden')).toBeUndefined()
+  })
+
+  it('FE-UTIL-PLFILTER-009: splits the filter into the ids that are shown and the ids that are hidden', () => {
+    expect(splitCategoryFilters(NONE)).toEqual({ shown: [], hidden: [] })
+    expect(splitCategoryFilters(filters([['1', 'shown'], ['uncategorized', 'hidden'], ['7', 'hidden']])))
+      .toEqual({ shown: ['1'], hidden: ['uncategorized', '7'] })
   })
 })

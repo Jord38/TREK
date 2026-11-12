@@ -31,6 +31,15 @@ export function nextCategoryFilterMode(mode: CategoryFilterMode | undefined): Ca
   return mode === 'shown' ? 'hidden' : undefined
 }
 
+/** The category ids of a filter by mode, so a view can name what is shown and count what is hidden. */
+export function splitCategoryFilters(categoryFilters: CategoryFilters): { shown: string[]; hidden: string[] } {
+  const entries = Array.from(categoryFilters)
+  return {
+    shown: entries.filter(([, mode]) => mode === 'shown').map(([id]) => id),
+    hidden: entries.filter(([, mode]) => mode === 'hidden').map(([id]) => id),
+  }
+}
+
 /**
  * A place counts under its main category (or `UNCATEGORIZED` without one) and under each
  * extra category. Any hidden category among them hides the place; otherwise, once

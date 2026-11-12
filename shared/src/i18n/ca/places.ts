@@ -73,6 +73,10 @@ const places: TranslationStrings = {
   'places.allCategories': 'Totes les categories',
   'places.categoriesSelected': 'categories', // same-as-en
   'places.categoriesSelected.one': 'categoria',
+  'places.categoriesHidden': '{count} ocultes',
+  'places.categoriesHidden.one': '{count} oculta',
+  'places.categoryFilterHint': 'Tria una vegada per mostrar i una altra per amagar',
+  'places.categoryHidden': 'Oculta',
   'places.clearFilter': 'Esborra el filtre',
   'places.count': '{count} llocs',
   'places.count.one': '{count} lloc',

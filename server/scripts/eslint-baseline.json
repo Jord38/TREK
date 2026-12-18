@@ -20,7 +20,7 @@
     "@typescript-eslint/no-non-null-assertion": 1755,
     "@typescript-eslint/no-require-imports": 25,
     "@typescript-eslint/no-unsafe-function-type": 7,
-    "@typescript-eslint/no-unused-vars": 96,
+    "@typescript-eslint/no-unused-vars": 95,
     "no-await-in-loop": 452,
     "no-console": 18,
     "no-empty": 2,

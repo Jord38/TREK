@@ -45,6 +45,7 @@ import { VacayService } from '../vacay/vacay.service';
 import { UnsplashService } from '../unsplash/unsplash.service';
 import { StorageReleaseService } from '../storage/storage-release.service';
 import { SettingsService } from '../settings/settings.service';
+import { PlaceExtraCategoriesService } from '../places/place-extra-categories.service';
 import { escapeLikePattern } from '../places/places.helpers';
 import { NotFoundError, ValidationError } from '../common/domain-errors';
 import { UnitOfWork } from '../database/unit-of-work';
@@ -164,18 +165,10 @@ export class TripsService {
     // .forRoot`'s core module), so no module needs new wiring.
     private readonly em: EntityManager,
     private readonly settings: SettingsService,
+    private readonly placeExtras: PlaceExtraCategoriesService, // the extra categories of each copied place
   ) {}
 
-  // Plan 3c Task 7: the raw better-sqlite3 handle used to back `remove`'s
-  // TP32/TP33 (journey_entries) — converted by Plan 3g Task 4 onto
-  // `JourneyEntriesRepository` below. Every method in this file
-  // reads/writes through `tripsRepo`/`daysRepo`/`journeyEntriesRepo` (or a
-  // sibling repository reached the same way `TripsService.canAccessTrip`/
-  // `.isOwner` already did since Task 0b: `this.em.getRepository(...)`, not
-  // a constructor parameter — the shared per-request `EntityManager`
-  // caches repositories, so this is the same instance a hand-constructed
-  // test spies on). Plan 4 Task 4 dropped the dead `DatabaseService`
-  // injection and this `get db()` getter with it.
+  // Repositories come from the per-request `EntityManager`, so a test spying on `getRepository` sees the same one.
 
   private get tripsRepo() {
     return this.em.getRepository(Trips);
@@ -686,6 +679,7 @@ export class TripsService {
         });
         placeMap.set(p.id, newPlaceId);
       }
+      await this.placeExtras.copy([...placeMap]);
 
       // The road-trip shaping goes with the copy. A via is not decoration: it is
       // the road the traveller chose over the one the router prefers, and a day

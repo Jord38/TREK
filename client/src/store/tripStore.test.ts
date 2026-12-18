@@ -68,12 +68,12 @@ describe('tripStore', () => {
     it('FE-TSTORE-001: setSelectedDay, setPlacesFilter and setPlacesCategoryFilter write through', () => {
       useTripStore.getState().setSelectedDay(42);
       useTripStore.getState().setPlacesFilter('unplanned');
-      useTripStore.getState().setPlacesCategoryFilter(new Set(['3', '7']));
+      useTripStore.getState().setPlacesCategoryFilter(new Map([['3', 'shown' as const], ['7', 'hidden' as const]]));
 
       const state = useTripStore.getState();
       expect(state.selectedDayId).toBe(42);
       expect(state.placesFilter).toBe('unplanned');
-      expect([...state.placesCategoryFilter]).toEqual(['3', '7']);
+      expect([...state.placesCategoryFilter]).toEqual([['3', 'shown'], ['7', 'hidden']]);
 
       useTripStore.getState().setSelectedDay(null);
       expect(useTripStore.getState().selectedDayId).toBeNull();
@@ -97,7 +97,7 @@ describe('tripStore', () => {
         categories: [buildCategory({ id: 6 })],
         selectedDayId: 1,
         placesFilter: 'unplanned',
-        placesCategoryFilter: new Set(['3']),
+        placesCategoryFilter: new Map([['3', 'shown' as const]]),
         planMapViewport: { tripId: 1, south: 1, west: 1, north: 2, east: 2 },
         error: 'stale error',
       });

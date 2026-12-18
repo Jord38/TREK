@@ -480,6 +480,7 @@ export const PLUGIN_ENTITY_FIELDS = {
     'category_icon',
     'tour_place_id',
     'category',
+    'extra_category_ids',
     'tags',
     'ratings',
     'rating_avg',

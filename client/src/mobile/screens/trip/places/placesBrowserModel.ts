@@ -1,7 +1,7 @@
 import type { AssignmentsMap, Day, Place } from '../../../../types'
 import { placeMatchesSearch } from '../../../../utils/placeSearch'
 import {
-  matchesPlacesFilter, type PlacesRatingFloor,
+  matchesPlacesFilter, type CategoryFilters, type PlacesRatingFloor,
 } from '../../../../utils/placesFilter'
 import {
   plannedPlaceIds as sharedPlannedPlaceIds,
@@ -11,7 +11,7 @@ import {
 /**
  * Pure filter model of the mobile places browser. Mirrors the desktop
  * sidebar's semantics exactly (usePlacesSidebar + the map's mapPlaces memo):
- * the pool filter, the category set and the rating floor come from the trip
+ * the pool filter, the category filters and the rating floor come from the trip
  * store and go through the same matcher (utils/placesFilter) as the map markers
  * (#1541); the map's own exceptions (open day, collapsed days) are described
  * there.
@@ -49,7 +49,7 @@ export function matchesSearch(place: Place, search: string): boolean {
 
 interface PoolFilterArgs {
   filter: string
-  categoryFilters: Set<string>
+  categoryFilters: CategoryFilters
   /** Minimum average stars; omitted means every rating. */
   ratingFilter?: PlacesRatingFloor
   search: string

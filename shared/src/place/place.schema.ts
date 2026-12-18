@@ -1,4 +1,5 @@
 import { tagSchema } from '../tag/tag.schema';
+import { extraCategoryIdsSchema, extraCategoryModeSchema } from './place-categories';
 import { placeFieldOriginsSchema } from './place-contrib.schema';
 import { placeEmailField, placeOpeningHoursField } from './place-hours';
 import { PLACE_WEBSITE_MAX_LENGTH, normalizePlaceWebsite } from './place-website';
@@ -134,6 +135,12 @@ export const placeSchema = z.object({
   lng: z.number().nullable().optional(),
   address: z.string().nullable().optional(),
   category_id: z.number().nullable().optional(),
+  /**
+   * Categories the place is also in, beside its one main `category_id`. Never holds the
+   * main category, ascending, and absent on a payload that predates the field, which
+   * reads the same as none.
+   */
+  extra_category_ids: z.array(z.number()).optional(),
   price: z.number().nullable().optional(),
   currency: z.string().nullable().optional(),
   reservation_status: z.string().nullable().optional(),
@@ -268,6 +275,8 @@ const stopTypeField = z.object({
   // outside it on purpose — a stop that fills nothing is not a stop, and letting one
   // through would leave a range budget that never resets.
   fill_percent: fillPercentSchema,
+  // Named for the same reason: a list of category ids on an otherwise open body.
+  extra_category_ids: extraCategoryIdsSchema.optional(),
   // Which fields of this write the user typed and which a provider filled, for the
   // community enrichment (place-contrib.schema.ts). Never stored on the place itself.
   fieldOrigins: placeFieldOriginsSchema.optional(),
@@ -298,6 +307,10 @@ export const placeBulkUpdateRequestSchema = z.object({
   // null clears the category ("No category"); a number sets it. Optional so the
   // field can be omitted, but the endpoint requires it to be present to act.
   category_id: z.number().nullable().optional(),
+  // The extra categories to apply to every id: `replace` (the default) sets them, `add`
+  // and `remove` change each place's own set and leave the rest of it alone.
+  extra_category_ids: extraCategoryIdsSchema.optional(),
+  extra_category_mode: extraCategoryModeSchema.optional(),
 });
 export type PlaceBulkUpdateRequest = z.infer<typeof placeBulkUpdateRequestSchema>;
 

@@ -374,12 +374,12 @@ export default function MPlacesBrowser({ planner, shell }: MPlacesBrowserProps) 
         count={selectedIds.size}
         categories={categories}
         onClose={() => setCategoryPickerOpen(false)}
-        onPick={async categoryId => {
+        onPick={async pick => {
           const ids = [...selectedIds]
           setCategoryPickerOpen(false)
           // Drop the selection only once the bulk edit went through — a failed
           // one has to stay retryable with the same set.
-          try { await planner.confirmChangeCategory(ids, categoryId) } catch { return }
+          try { await planner.confirmChangeCategory(ids, pick) } catch { return }
           exitSelectMode()
         }}
       />

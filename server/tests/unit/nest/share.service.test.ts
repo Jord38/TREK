@@ -37,6 +37,7 @@ import {
   createDayNote,
   createReservation,
 } from '../../helpers/factories';
+import { addExtraCategories, makeCategory } from '../../helpers/factories/places';
 import { deleteRows, findRow, insertRow, updateRows } from '../../helpers/factories/rows';
 import { setAppSetting, setUserSetting } from '../../helpers/factories/settings';
 import { shareServiceRepoArgs } from '../../helpers/share-repos';
@@ -830,7 +831,7 @@ describe('getSharedTripData redaction (#2320)', () => {
     const pool = (data.places as any[])[0];
 
     // The full allow-list (20 `places` columns + the 3 flat category-join
-    // columns), and nothing more.
+    // columns + the extra category ids), and nothing more.
     expect(Object.keys(pool).sort()).toEqual([
       'address',
       'category_color',
@@ -842,6 +843,7 @@ describe('getSharedTripData redaction (#2320)', () => {
       'description',
       'duration_minutes',
       'end_time',
+      'extra_category_ids',
       'id',
       'image_url',
       'lat',
@@ -874,6 +876,24 @@ describe('getSharedTripData redaction (#2320)', () => {
     ]) {
       expect(whole, secret).not.toContain(secret);
     }
+  });
+
+  it('SHARE-SVC-047: the shared place pool carries each place its extra categories', async () => {
+    const { trip, token } = await seedSharedTrip();
+    const attraction = await makeCategory(t, { name: 'Attraction' });
+    const cars = await makeCategory(t, { name: 'Cars' });
+    const nature = await makeCategory(t, { name: 'Nature' });
+    const daikoku = createPlace(testDb, trip.id, { name: 'Daikoku PA', category_id: attraction.id });
+    await addExtraCategories(t, daikoku.id, [nature.id, cars.id]);
+    createPlace(testDb, trip.id, { name: 'Temple', category_id: attraction.id });
+
+    const data = await svc.getSharedTripData(token);
+
+    const pool: { name: string; extra_category_ids: number[] }[] = data?.places ?? [];
+    expect(Object.fromEntries(pool.map((p) => [p.name, p.extra_category_ids]))).toEqual({
+      'Daikoku PA': [cars.id, nature.id],
+      Temple: [],
+    });
   });
 
   it('SHARE-SVC-037: a stay carries its desk times and note, not its confirmation', async () => {

@@ -1,4 +1,4 @@
-// FE-PAGE-TPW-001 to FE-PAGE-TPW-074
+// FE-PAGE-TPW-001 to FE-PAGE-TPW-075
 //
 // The planner page is a wiring container: everything stateful lives in
 // useTripPlanner (covered in src/pages/tripPlanner/useTripPlanner.test.tsx).
@@ -997,6 +997,25 @@ describe('TripPlannerPage — day plan sidebar wiring', () => {
 
     act(() => { props('places').onBulkChangeCategory([1], 4) })
     expect(hookState.confirmChangeCategory).toHaveBeenCalledWith([1], 4)
+  })
+
+  it("FE-PAGE-TPW-075: the day plan's Edit opens the pool place with its extras, in the panel and in the drawer", () => {
+    // The day plan hands over the copy embedded in the assignment, which carries no extras.
+    const embedded = { ...place }
+    const pooled = { ...place, extra_category_ids: [7] }
+    renderPage({ places: [pooled] })
+
+    act(() => { props('dayPlan').onEditPlace(embedded, 10) })
+    expect(hookState.setEditingPlace).toHaveBeenLastCalledWith(pooled)
+    const unpooled = { ...place, id: 99 }
+    act(() => { props('dayPlan').onEditPlace(unpooled, 10) })
+    expect(hookState.setEditingPlace).toHaveBeenLastCalledWith(unpooled)
+
+    cleanup()
+    renderPage({ mobileSidebarOpen: 'left' })
+    act(() => { props('dayPlan').onEditPlace(embedded, 10) })
+    expect(hookState.setMobileSidebarOpen).toHaveBeenLastCalledWith(null)
+    expect(hookState.setEditingPlace).toHaveBeenLastCalledWith(pooled)
   })
 })
 

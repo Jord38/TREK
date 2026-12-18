@@ -27,6 +27,7 @@ import { StorageModule } from '../storage/storage.module';
 import { StorageService } from '../storage/storage.service';
 import { TripMembershipModule } from '../trip-membership/trip-membership.module';
 import { UnsplashModule } from '../unsplash/unsplash.module';
+import { PlaceExtraCategoriesService } from './place-extra-categories.service';
 import { PlaceOriginsService } from './place-origins.service';
 import { PlacesListImportService } from './places-list-import.service';
 import { PlacesListPreviewService } from './places-list-preview.service';
@@ -116,8 +117,9 @@ import { MulterModule } from '@nestjs/platform-express';
     PlacesRpc,
     PlaceOriginsService,
     PlacesStorageRefsService,
+    PlaceExtraCategoriesService,
   ],
   // The origin bookkeeping too: the booking import writes places as well.
-  exports: [PlacesService, PlaceOriginsService],
+  exports: [PlacesService, PlaceOriginsService, PlaceExtraCategoriesService],
 })
 export class PlacesModule {}

@@ -34,6 +34,10 @@ WUD on the instance picks up each new `<version>-jord.<run>` tag and redeploys.
   filtered by the countries you tick, with places already in the trip
   recognised (Already / To check / New) and an option to move your pin to
   Google's location.
+- Extra categories: a place has one main category (sets the pin) plus extra
+  ones that count in the category filter, also in collections, trip copies and
+  the public share. The filter shows, hides or resets a category; the selection
+  bar adds or removes an extra category on many places at once.
 
 ## Changelog entries
 

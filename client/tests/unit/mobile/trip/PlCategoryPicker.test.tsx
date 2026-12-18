@@ -1,11 +1,14 @@
+import { act, renderHook } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { DEFAULT_FORM } from '../../../../src/components/Planner/PlaceFormModal.helpers'
+import { usePlaceForm, type PlaceCategoryField } from '../../../../src/components/Planner/usePlaceForm'
 import PlCategoryPicker from '../../../../src/mobile/screens/trip/sheets/PlCategoryPicker'
 import type { Category } from '../../../../src/types'
 import type { TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import { buildPlanner, buildTripActions } from '../../../helpers/mobileTrip'
-import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { fireEvent, render, screen, waitFor, within } from '../../../helpers/render'
 
-// FE-MOB-PLCAT-001 to FE-MOB-PLCAT-011
+// FE-MOB-PLCAT-001 to FE-MOB-PLCAT-016
 // planner.t echoes the key, so every visible label is asserted as its key.
 
 const CATEGORIES = [
@@ -13,37 +16,53 @@ const CATEGORIES = [
   { id: 4, name: 'Museums', color: '#22c55e', icon: 'Landmark', user_id: 1 },
 ] as unknown as Category[]
 
-function setup(plannerOverrides: Partial<TripPlanner> = {}, value = '') {
+function setup(plannerOverrides: Partial<TripPlanner> = {}, value = '', extraCategoryIds: number[] = []) {
   const onChange = vi.fn()
+  const onToggleExtra = vi.fn()
   const planner = buildPlanner({ categories: CATEGORIES, ...plannerOverrides })
-  const view = render(<PlCategoryPicker planner={planner} value={value} onChange={onChange} />)
-  return { ...view, planner, onChange }
+  const field: PlaceCategoryField = { categoryId: value, onCategory: onChange, extraCategoryIds, onToggleExtra }
+  const view = render(<PlCategoryPicker planner={planner} field={field} />)
+  return { ...view, planner, onChange, onToggleExtra }
 }
+
+/** The picker over the real form state, so a tap changes what the next render shows. */
+function setupWithForm(extras: number[], main = '') {
+  const planner = buildPlanner({ categories: CATEGORIES })
+  const form = renderHook(() => usePlaceForm({ t: planner.t, toast: planner.toast, canUploadFiles: false }))
+  act(() => form.result.current.openForm({ ...DEFAULT_FORM, category_id: main, extra_category_ids: extras }, null, null))
+  const draw = () => <PlCategoryPicker planner={planner} field={form.result.current.categoryField} />
+  const view = render(draw())
+  return { redraw: () => view.rerender(draw()), form }
+}
+
+const mainPill = (name: RegExp) =>
+  within(screen.getByRole('group', { name: 'places.formCategory' })).getByRole('button', { name })
+const extraRow = () => screen.getByRole('group', { name: 'places.extraCategories' })
 
 describe('PlCategoryPicker', () => {
   it('FE-MOB-PLCAT-001: renders the no-category pill plus one pill per trip category', () => {
     setup()
     expect(screen.getByRole('button', { name: /places\.noCategory/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Food/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Museums/ })).toBeInTheDocument()
+    expect(mainPill(/Food/)).toBeInTheDocument()
+    expect(mainPill(/Museums/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /mobileTrip\.newCategory/ })).toBeInTheDocument()
   })
 
   it('FE-MOB-PLCAT-002: marks the no-category pill active for the empty value', () => {
     setup()
     expect(screen.getByRole('button', { name: /places\.noCategory/ }).className).toContain('bg-m-act')
-    expect(screen.getByRole('button', { name: /Food/ }).className).not.toContain('bg-m-act')
+    expect(mainPill(/Food/).className).not.toContain('bg-m-act')
   })
 
   it('FE-MOB-PLCAT-003: marks the pill of the selected id active', () => {
     setup({}, '4')
-    expect(screen.getByRole('button', { name: /Museums/ }).className).toContain('bg-m-act')
+    expect(mainPill(/Museums/).className).toContain('bg-m-act')
     expect(screen.getByRole('button', { name: /places\.noCategory/ }).className).not.toContain('bg-m-act')
   })
 
   it('FE-MOB-PLCAT-004: reports the picked category id as a string', () => {
     const { onChange } = setup({}, '')
-    fireEvent.click(screen.getByRole('button', { name: /Food/ }))
+    fireEvent.click(mainPill(/Food/))
     expect(onChange).toHaveBeenCalledWith('3')
   })
 
@@ -143,5 +162,40 @@ describe('PlCategoryPicker', () => {
     setup({ categories: undefined } as unknown as Partial<TripPlanner>)
     expect(screen.getByRole('button', { name: /places\.noCategory/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Food/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'places.extraCategories' })).not.toBeInTheDocument()
+  })
+
+  it('FE-MOB-PLCAT-013: an Also in row lists every category but the main', () => {
+    setup({}, '3')
+    expect(within(extraRow()).getAllByRole('button').map(button => button.textContent)).toEqual(['Museums'])
+  })
+
+  it('FE-MOB-PLCAT-014: without a main category the Also in row lists them all, pressed by membership', () => {
+    setup({}, '', [4])
+    const row = within(extraRow())
+    expect(row.getByRole('button', { name: /Food/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(row.getByRole('button', { name: /Museums/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('FE-MOB-PLCAT-015: a tap in the Also in row toggles that category and its aria-pressed', () => {
+    const { form, redraw } = setupWithForm([], '3')
+    fireEvent.click(within(extraRow()).getByRole('button', { name: /Museums/ }))
+    expect(form.result.current.form.extra_category_ids).toEqual([4])
+    redraw()
+    expect(within(extraRow()).getByRole('button', { name: /Museums/ })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(within(extraRow()).getByRole('button', { name: /Museums/ }))
+    redraw()
+    expect(within(extraRow()).getByRole('button', { name: /Museums/ })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('FE-MOB-PLCAT-016: tapping a main pill that is an extra takes it out of the Also in pressed set', () => {
+    const { form, redraw } = setupWithForm([3, 4], '')
+    fireEvent.click(mainPill(/Food/))
+    redraw()
+    expect(form.result.current.form.category_id).toBe('3')
+    expect(form.result.current.form.extra_category_ids).toEqual([4])
+    const row = within(extraRow())
+    expect(row.queryByRole('button', { name: /Food/ })).not.toBeInTheDocument()
+    expect(row.getByRole('button', { name: /Museums/ })).toHaveAttribute('aria-pressed', 'true')
   })
 })

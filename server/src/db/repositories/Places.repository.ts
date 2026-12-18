@@ -4,10 +4,6 @@ import { absDifference, coalesceParam, columnRef, currentTimestamp, lowerTrim } 
 import { type AssertRowKeys } from './_shared/rows';
 import { TrekRepository } from './_shared/trek-repository';
 import { tourPlaceTextPatch, type TourPlaceWrite } from './tour-place-write';
-// Task 9 fix wave (B-L2): `TagRow` is Tags.repository.ts's own row type,
-// byte-identical to what used to be hand-mirrored here — a second
-// declaration of the same shape is exactly the duplication Sonar flags and
-// the program's "single source of truth" rule (root CLAUDE.md) forbids.
 import type { TagRow } from './Tags.repository';
 import type { DB } from '../kysely/db';
 
@@ -69,6 +65,9 @@ export interface PlaceListRow extends PlaceWithCategoryRow {
 /** {@link PlacesRepository.findActiveTripFile}'s `trip_files` tables. */
 type PlacesTripFileKyselyDB = Pick<DB, 'trip_files'>;
 
+/** The extra categories {@link PlacesRepository.findWithTagsAndRatings} reads (`place_categories`). */
+type PlaceCategoriesKyselyDB = Pick<DB, 'place_categories'>;
+
 /**
  * {@link PlacesRepository.listPublicForShare}'s projection (SH12) — the
  * `PUBLIC_PLACE_COLUMNS` allow-list plus the category join, picked out of
@@ -91,14 +90,11 @@ interface PlaceRatingRow {
   rating: number;
 }
 
-/**
- * `getPlaceWithTags` (`db/database.ts:146-197`, 0b's Concern for Task 4):
- * the 11 `PlacesService` call sites move in Task 4, so `DatabaseService
- * .getPlaceWithTags` keeps its own name/shape and delegates to this method
- * NOW — no caller beyond `DatabaseService` changes in this task.
- */
+/** A place as every place payload carries it: {@link PlacesRepository.findWithTagsAndRatings}'s row. */
 export interface PlaceWithTagsRow extends PlaceRow {
   category: { id: number; name: string; color: string; icon: string } | null;
+  /** The categories the place is also in beside its main `category_id`, ascending. */
+  extra_category_ids: number[];
   tags: TagRow[];
   ratings: PlaceRatingRow[];
   rating_avg: number | null;
@@ -109,19 +105,8 @@ export interface PlaceWithTagsRow extends PlaceRow {
 
 export class PlacesRepository extends TrekRepository<Places> {
   /**
-   * The legacy `getPlaceWithTags`'s three statements, byte-for-byte in intent
-   * (`mapResults: false` on every read, matching `TripsRepository
-   * .findAccessible`/`InviteTokensRepository.listWithCreatorAndTrip`):
-   *
-   * ```sql
-   * SELECT p.*, c.name as category_name, c.color as category_color, c.icon as category_icon
-   * FROM places p LEFT JOIN categories c ON p.category_id = c.id WHERE p.id = ?
-   *
-   * SELECT t.* FROM tags t JOIN place_tags pt ON t.id = pt.tag_id WHERE pt.place_id = ?
-   *
-   * SELECT pr.user_id, u.username, u.avatar, pr.rating FROM place_ratings pr
-   * JOIN users u ON pr.user_id = u.id WHERE pr.place_id = ? ORDER BY pr.created_at
-   * ```
+   * Four reads: the place with its category's flat columns and tour mark, its
+   * tags, its extra category ids (ascending) and its ratings (oldest first).
    *
    * `p.category`/`p.place_tags`/`p.place_ratings_collection` are the entity's
    * own relation properties for these three joins (`Places.entity.ts`), so no
@@ -157,6 +142,13 @@ export class PlacesRepository extends TrekRepository<Places> {
       .where('p.id = ?', [place_id])
       .execute<TagRow[]>('all', false);
 
+    const extras = await this.kysely<PlaceCategoriesKyselyDB>()
+      .selectFrom('place_categories')
+      .select('category_id')
+      .where('place_id', '=', place.id)
+      .orderBy('category_id')
+      .execute();
+
     // Task 0b review B1 (HIGH, live regression): `.select(['pr.user', ...])`
     // makes MikroORM resolve `pr.user` through the ACTIVE `join('pr.user',
     // 'u')` and emit the joined entity's own PK under its join alias
@@ -190,6 +182,7 @@ export class PlacesRepository extends TrekRepository<Places> {
       category: place.category_id
         ? { id: place.category_id, name: category_name!, color: category_color!, icon: category_icon! }
         : null,
+      extra_category_ids: extras.map((extra) => extra.category_id),
       tags,
       ratings,
       rating_avg: ratings.length > 0 ? ratings.reduce((s, r) => s + r.rating, 0) / ratings.length : null,
@@ -686,7 +679,10 @@ export class PlacesRepository extends TrekRepository<Places> {
       );
     }
     if (filters.category) {
-      qb.andWhere('p.category_id = ?', [filters.category]);
+      qb.andWhere(
+        '(p.category_id = ? OR p.id IN (SELECT place_id FROM place_categories WHERE category_id = ?))',
+        [filters.category, filters.category],
+      );
     }
     if (filters.tag) {
       qb.andWhere('p.id IN (SELECT place_id FROM place_tags WHERE tag_id = ?)', [filters.tag]);

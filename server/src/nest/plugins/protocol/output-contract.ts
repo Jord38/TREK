@@ -117,6 +117,7 @@ export const PLUGIN_ENTITY_CONTRACT = {
       'category_icon',
       'tour_place_id',
       'category',
+      'extra_category_ids',
       'tags',
       'ratings',
       'rating_avg',

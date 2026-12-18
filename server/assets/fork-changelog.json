@@ -11,5 +11,24 @@
         "text": "Importing a Google Maps list now shows a preview: pick the countries you want, and places already in your trip are recognised, even with a slightly different name."
       }
     ]
+  },
+  {
+    "id": "2026-12-18-extra-categories",
+    "date": "2026-12-18",
+    "title": "Places in more than one category",
+    "items": [
+      {
+        "kind": "added",
+        "text": "A place can now have extra categories next to its main one. The main one still sets the pin, the extras count when you filter. Add them in the place form."
+      },
+      {
+        "kind": "added",
+        "text": "The category filter can hide a category too: click it once to show it, again to hide it, and a third time to reset."
+      },
+      {
+        "kind": "added",
+        "text": "Select several places to add or remove an extra category on all of them at once."
+      }
+    ]
   }
 ]

@@ -1,4 +1,4 @@
-import type { Assignment, Place, PlaceFieldOrigins, RoadtripStopType } from '@trek/shared'
+import { nextExtraCategoryIds, type Assignment, type Place, type PlaceFieldOrigins, type RoadtripStopType } from '@trek/shared'
 import { originsAfterPick, resultOrigin } from './placeFieldOrigins'
 import { pendingImagePayload, type PendingImagePayload, type PendingPlaceImage } from './placeImageChoice'
 import type { PlaceDetailsSelection } from './PlaceDetailsColumn'
@@ -10,6 +10,11 @@ export interface PlaceFormData {
   lat: string
   lng: string
   category_id: string
+  // The categories the place is also in, beside its main one. Absent from DEFAULT_FORM like
+  // phone: a new place sends none until the user picks one, and a place without the key (cached
+  // before extras existed) opens without it, so its save leaves them alone. Saved as the whole
+  // set, so [] clears them.
+  extra_category_ids?: number[]
   place_time: string
   end_time: string
   notes: string
@@ -121,6 +126,7 @@ export function placeEditForm(
     lat: place.lat != null ? String(place.lat) : '',
     lng: place.lng != null ? String(place.lng) : '',
     category_id: place.category_id != null ? String(place.category_id) : '',
+    ...(place.extra_category_ids ? { extra_category_ids: place.extra_category_ids } : {}),
     place_time: timeSource.place_time || '',
     end_time: timeSource.end_time || '',
     notes: place.notes || '',
@@ -345,6 +351,9 @@ export function placeFormPayload<E extends object = object>(
     lat,
     lng,
     category_id: form.category_id || null,
+    ...(form.extra_category_ids
+      ? { extra_category_ids: nextExtraCategoryIds(form.extra_category_ids, form.category_id ? Number(form.category_id) : null) }
+      : {}),
     ...(extra ? extra(lat, lng) : {}),
     _pendingFiles: pendingFiles.length > 0 ? pendingFiles : undefined,
     _pendingImage: pendingImagePayload(pendingImage),

@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react'
-import { Search, Plus, X, Upload, Loader2, FileDown, ListPlus, Check, Star, CalendarPlus, CalendarDays, ChevronDown, Tag, Globe2, ArrowDownUp } from 'lucide-react'
+import { Search, Plus, X, Upload, Loader2, FileDown, ListPlus, Check, Star, CalendarPlus, CalendarDays, ChevronDown, Tag, Globe2, ArrowDownUp, EyeOff } from 'lucide-react'
 import { Tooltip } from '../shared/Tooltip'
 import { ContextMenu, useContextMenu } from '../shared/ContextMenu'
 import { NEUTRAL_TINT, fs } from '../shared/DialogShell'
 import { useElementSize } from '../../hooks/useElementSize'
+import { useTranslation } from '../../i18n'
 import { Eyebrow } from './bookings/bookingParts'
 import { tintOf } from './planParts'
 import { CategoryTile } from './PlacesBulkCategoryModal'
 import type { SidebarState } from './usePlacesSidebar'
 import { placesFilterTabs } from './usePlacesPool'
 import { PLACES_SORTS, type PlacesSort } from './placesSort'
-import { RATING_FLOORS, UNCATEGORIZED } from '../../utils/placesFilter'
+import { RATING_FLOORS, UNCATEGORIZED, splitCategoryFilters, type CategoryFilterMode, type CategoryFilters } from '../../utils/placesFilter'
+import type { Category } from '../../types'
 
 /**
  * Below this the two labels stop fitting side by side and both buttons fall back
@@ -131,15 +133,32 @@ function SearchField({ t, search, setSearch, updateSearch }: SidebarState) {
   )
 }
 
-/** A category (or the no-category bucket) in the category list, ticked while it filters. */
-function CategoryChoice({ on, onClick, tile, label }: { on: boolean; onClick: () => void; tile: ReactNode; label: string }) {
+/**
+ * A category (or the no-category bucket) in the category list. Off (neutral) is a plain
+ * row, shown is filled with a tick, hidden is struck through with a crossed eye.
+ */
+function CategoryChoice({ mode, onClick, tile, label }: {
+  mode: CategoryFilterMode | undefined
+  onClick: () => void
+  tile: ReactNode
+  label: string
+}) {
+  const { t } = useTranslation()
+  const shown = mode === 'shown'
+  const hidden = mode === 'hidden'
   return (
-    <button type="button" onClick={onClick} aria-pressed={on}
-      className={`flex w-full items-center gap-2 rounded-[9px] px-1.5 py-1 text-start transition-colors ${on ? 'bg-surface-tertiary' : 'hover:bg-surface-hover'}`}
+    <button type="button" onClick={onClick} aria-pressed={shown} data-state={mode ?? 'neutral'}
+      className={`flex w-full items-center gap-2 rounded-[9px] px-1.5 py-1 text-start transition-colors ${shown ? 'bg-surface-tertiary' : 'hover:bg-surface-hover'}`}
       style={fs(12.5, 'body')}>
       {tile}
-      <span className="min-w-0 flex-1 truncate text-content">{label}</span>
-      {on && <Check size={13} strokeWidth={2.4} className="flex-none text-content-muted" />}
+      <span className={`min-w-0 flex-1 truncate ${hidden ? 'text-content-faint line-through' : 'text-content'}`}>{label}</span>
+      {shown && <Check size={13} strokeWidth={2.4} className="flex-none text-content-muted" />}
+      {hidden && (
+        <>
+          <EyeOff size={13} strokeWidth={2.2} className="flex-none text-content-faint" />
+          <span className="sr-only">{t('places.categoryHidden')}</span>
+        </>
+      )}
     </button>
   )
 }
@@ -249,26 +268,37 @@ function FilterDropdown({ label, active, badge, icon, open, setOpen, name, child
   )
 }
 
-/** Which categories to show, many at once; the label says what is in force. */
+/** What the category filter says is in force: what is shown, then ` · ` and how many are hidden. */
+function categoryFilterLabel(t: SidebarState['t'], categories: Category[], categoryFilters: CategoryFilters): string {
+  const { shown, hidden } = splitCategoryFilters(categoryFilters)
+  let label = t('places.allCategories')
+  if (shown.length === 1) {
+    const only = categories.find(c => String(c.id) === shown[0])
+    if (shown[0] === UNCATEGORIZED) label = t('places.noCategory')
+    else if (only) label = only.name
+  } else if (shown.length > 1) {
+    label = `${shown.length} ${t('places.categoriesSelected', { count: shown.length })}`
+  }
+  if (hidden.length === 0) return label
+  const hiddenLabel = t('places.categoriesHidden', { count: hidden.length })
+  return shown.length === 0 ? hiddenLabel : `${label} · ${hiddenLabel}`
+}
+
+/** Which categories to show or hide, many at once; the label says what is in force. */
 function CategoryFilter(S: SidebarState) {
   const { t, places, categories, categoryFilters, setCategoryFilters, toggleCategoryFilter } = S
   const [open, setOpen] = useState(false)
   if (categories.length === 0) return null
-  let label = t('places.allCategories')
-  if (categoryFilters.size === 1) {
-    const only = categories.find(c => categoryFilters.has(String(c.id)))
-    if (categoryFilters.has(UNCATEGORIZED)) label = t('places.noCategory')
-    else if (only) label = only.name
-  } else if (categoryFilters.size > 1) {
-    label = `${categoryFilters.size} ${t('places.categoriesSelected', { count: categoryFilters.size })}`
-  }
   return (
-    <FilterDropdown name={t('categories.title')} label={label} active={categoryFilters.size > 0} badge={categoryFilters.size}
+    <FilterDropdown name={t('categories.title')} label={categoryFilterLabel(t, categories, categoryFilters)} active={categoryFilters.size > 0} badge={categoryFilters.size}
       icon={<Tag size={14} strokeWidth={2} />} open={open} setOpen={setOpen}>
+      <p className="mb-1 border-b border-edge-faint px-1.5 pb-1.5 pt-0.5 text-content-faint" style={fs(11.5, 'body')}>
+        {t('places.categoryFilterHint')}
+      </p>
       {categories.map(c => (
         <CategoryChoice
           key={c.id}
-          on={categoryFilters.has(String(c.id))}
+          mode={categoryFilters.get(String(c.id))}
           onClick={() => toggleCategoryFilter(String(c.id))}
           tile={<CategoryTile category={c} size={22} />}
           label={c.name}
@@ -276,14 +306,14 @@ function CategoryFilter(S: SidebarState) {
       ))}
       {places.some(p => p.category_id == null) && (
         <CategoryChoice
-          on={categoryFilters.has(UNCATEGORIZED)}
+          mode={categoryFilters.get(UNCATEGORIZED)}
           onClick={() => toggleCategoryFilter(UNCATEGORIZED)}
           tile={<CategoryTile size={22} />}
           label={t('places.noCategory')}
         />
       )}
       {categoryFilters.size > 0 && (
-        <button type="button" onClick={() => setCategoryFilters(new Set())}
+        <button type="button" onClick={() => setCategoryFilters(new Map())}
           className="mt-1 flex w-full items-center gap-1.5 rounded-[9px] border-t border-edge-faint px-1.5 pb-1 pt-2 text-start font-semibold text-content-muted hover:text-content"
           style={fs(12, 'body')}>
           <X size={12} strokeWidth={2.4} />

@@ -1,6 +1,7 @@
 import {
   placeCreateRequestSchema,
   placeBulkDeleteRequestSchema,
+  placeBulkUpdateRequestSchema,
   placeImportListRequestSchema,
   placeSchema,
   placeUpdateRequestSchema,
@@ -126,5 +127,34 @@ describe('placeWebsiteSchema (#2483)', () => {
   it('SHARED-PLACE-034: the tool schema an MCP client reads is still a plain capped string', () => {
     const shape = z.toJSONSchema(z.object({ website: placeWebsiteSchema.optional() }), { io: 'input' });
     expect(shape.properties?.website).toEqual({ type: 'string', maxLength: 500 });
+  });
+});
+
+describe('extra categories on a place', () => {
+  const place = { id: 1, trip_id: 1, name: 'Walk' };
+
+  it('SHARED-PLACE-040: a place parses with or without its extra category ids', () => {
+    expect(placeSchema.safeParse(place).success).toBe(true);
+    expect(placeSchema.safeParse({ ...place, extra_category_ids: [1, 2] }).success).toBe(true);
+  });
+
+  it('SHARED-PLACE-041: the bulk update takes ids and a mode for the extras', () => {
+    expect(
+      placeBulkUpdateRequestSchema.safeParse({ ids: [1], extra_category_ids: [2], extra_category_mode: 'add' }).success,
+    ).toBe(true);
+  });
+
+  it('SHARED-PLACE-042: the bulk update refuses an unknown mode, a non-id and more than fifty extras', () => {
+    expect(placeBulkUpdateRequestSchema.safeParse({ ids: [1], extra_category_mode: 'toggle' }).success).toBe(false);
+    expect(placeBulkUpdateRequestSchema.safeParse({ ids: [1], extra_category_ids: [0] }).success).toBe(false);
+    const fiftyOne = Array.from({ length: 51 }, (_, i) => i + 1);
+    expect(placeBulkUpdateRequestSchema.safeParse({ ids: [1], extra_category_ids: fiftyOne }).success).toBe(false);
+  });
+
+  it('SHARED-PLACE-043: create and update name extra_category_ids on the open body', () => {
+    expect(placeCreateRequestSchema.safeParse({ name: 'x', extra_category_ids: [7] }).success).toBe(true);
+    expect(placeUpdateRequestSchema.safeParse({ extra_category_ids: [7] }).success).toBe(true);
+    expect(placeCreateRequestSchema.safeParse({ name: 'x', extra_category_ids: ['7'] }).success).toBe(false);
+    expect(placeUpdateRequestSchema.safeParse({ extra_category_ids: ['7'] }).success).toBe(false);
   });
 });

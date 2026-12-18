@@ -18,6 +18,9 @@ import {
   type RoadtripGpxImport,
   type RoadtripStopType,
   idSchema,
+  extraCategoryIdsSchema,
+  extraCategoryModeSchema,
+  type ExtraCategoryMode,
 } from '@trek/shared';
 import { z } from 'zod';
 import { AssignmentsService } from '../assignments/assignments.service';
@@ -85,6 +88,7 @@ export class PlacesMcp {
       lng: z.number().optional(),
       address: z.string().max(500).optional(),
       category_id: idSchema.optional().describe('Category ID — use list_categories to see available options'),
+      extra_category_ids: extraCategoryIdsSchema.optional().describe('More categories the place is in beside category_id, which stays the main one and sets its map pin; repeating category_id here is dropped. Use list_categories'),
       google_place_id: z.string().optional().describe('Google Place ID from search_place — enables opening hours display'),
       google_ftid: z.string().optional().describe('Google Maps feature ID from search_place — enables direct Google Maps links'),
       osm_id: z.string().optional().describe('OpenStreetMap ID from search_place (e.g. "way:12345") — enables opening hours if no Google ID'),
@@ -103,9 +107,9 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async createPlace(
-    { tripId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes, website, phone, email, opening_hours, image_url, price, currency, stop_type }: {
+    { tripId, name, description, lat, lng, address, category_id, extra_category_ids, google_place_id, google_ftid, osm_id, amap_poi_id, notes, website, phone, email, opening_hours, image_url, price, currency, stop_type }: {
       tripId: number; name: string; description?: string; lat?: number; lng?: number; address?: string;
-      category_id?: number; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
+      category_id?: number; extra_category_ids?: number[]; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
       notes?: string; website?: string; phone?: string; email?: string | null; opening_hours?: PlaceOpeningHours | null;
       image_url?: string; price?: number; currency?: string;
       stop_type?: RoadtripStopType;
@@ -114,7 +118,7 @@ export class PlacesMcp {
   ) {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
-    const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type });
+    const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, extra_category_ids, google_place_id, google_ftid, osm_id, amap_poi_id, notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type });
     this.guards.safeBroadcast(tripId, 'place:created', { place });
     await this.origins.record(place.id, null, AGENT);
     // The journey hook the REST route and the plugin RPC run after the same write.
@@ -134,6 +138,7 @@ export class PlacesMcp {
       lng: z.number().optional(),
       address: z.string().max(500).optional(),
       category_id: idSchema.optional().describe('Category ID — use list_categories to see available options'),
+      extra_category_ids: extraCategoryIdsSchema.optional().describe('More categories the place is in beside category_id, which stays the main one and sets its map pin; repeating category_id here is dropped. Use list_categories'),
       google_place_id: z.string().optional().describe('Google Place ID from search_place — enables opening hours display'),
       google_ftid: z.string().optional().describe('Google Maps feature ID from search_place — enables direct Google Maps links'),
       osm_id: z.string().optional().describe('OpenStreetMap ID from search_place (e.g. "way:12345")'),
@@ -153,9 +158,9 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async createAndAssignPlace(
-    { tripId, dayId, name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type }: {
+    { tripId, dayId, name, description, lat, lng, address, category_id, extra_category_ids, google_place_id, google_ftid, osm_id, amap_poi_id, place_notes, website, phone, email, opening_hours, image_url, assignment_notes, price, currency, stop_type }: {
       tripId: number; dayId: number; name: string; description?: string; lat?: number; lng?: number; address?: string;
-      category_id?: number; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
+      category_id?: number; extra_category_ids?: number[]; google_place_id?: string; google_ftid?: string; osm_id?: string; amap_poi_id?: string;
       place_notes?: string; website?: string; phone?: string; email?: string | null; opening_hours?: PlaceOpeningHours | null;
       image_url?: string; assignment_notes?: string;
       price?: number; currency?: string; stop_type?: RoadtripStopType;
@@ -167,7 +172,7 @@ export class PlacesMcp {
     if (!(await this.assignments.dayExists(dayId, tripId))) return { content: [{ type: 'text' as const, text: 'Day not found.' }], isError: true };
     try {
       const result = await this.uow.transactional(async () => {
-        const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type });
+        const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, extra_category_ids, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type });
         const assignment = await this.assignments.createAssignment(dayId, place.id, assignment_notes ?? null);
         return { place, assignment };
       });
@@ -193,6 +198,7 @@ export class PlacesMcp {
       lng: z.number().optional(),
       address: z.string().max(500).optional(),
       category_id: idSchema.optional().describe('Category ID — use list_categories'),
+      extra_category_ids: extraCategoryIdsSchema.optional().describe('Replaces the categories the place is in beside category_id, which stays the main one and sets its map pin; repeating category_id here is dropped, [] clears them'),
       price: z.number().optional(),
       currency: z.string().length(3).optional(),
       place_time: z.string().max(50).nullable().optional().describe('Scheduled time (e.g. "09:00"); null clears it'),
@@ -216,9 +222,9 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async updatePlace(
-    { tripId, placeId, name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours, image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent }: {
+    { tripId, placeId, name, description, lat, lng, address, category_id, extra_category_ids, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours, image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent }: {
       tripId: number; placeId: number; name?: string; description?: string; lat?: number; lng?: number;
-      address?: string; category_id?: number; price?: number; currency?: string; place_time?: string | null;
+      address?: string; category_id?: number; extra_category_ids?: number[]; price?: number; currency?: string; place_time?: string | null;
       end_time?: string | null; duration_minutes?: number | null; notes?: string; website?: string; phone?: string;
       email?: string | null; opening_hours?: PlaceOpeningHours | null;
       image_url?: string | null;
@@ -231,7 +237,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const before = await this.origins.valuesBefore(placeId);
-    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent });
+    const place = await this.places.update(String(tripId), String(placeId), { name, description, lat, lng, address, category_id, extra_category_ids, price, currency, place_time, end_time, duration_minutes, notes, website, phone, email, opening_hours: opening_hours === undefined ? undefined : hoursText(opening_hours), image_url, transport_mode, osm_id, google_place_id, google_ftid, amap_poi_id, stop_type, fill_percent });
     // No base version is sent, so the update never answers a conflict; the guard only narrows the type.
     if (!place || isUpdateConflict(place)) return { content: [{ type: 'text' as const, text: 'Place not found.' }], isError: true };
     this.guards.safeBroadcast(tripId, 'place:updated', { place });
@@ -332,7 +338,7 @@ export class PlacesMcp {
     inputSchema: {
       tripId: idSchema,
       search: z.string().optional(),
-      category: z.string().optional(),
+      category: z.string().optional().describe('Category id; matches the main or an extra category'),
       tag: z.string().optional(),
       assignment: z.enum(['all', 'unassigned', 'assigned']).optional().default('all').describe('Filter by assignment status: "all" (default), "unassigned" (not on any day), or "assigned" (scheduled on a day)'),
     },
@@ -506,6 +512,8 @@ export class PlacesMcp {
       tripId: idSchema,
       placeIds: z.array(idSchema).min(1).max(500).describe('IDs of the places to update (from list_places)'),
       category_id: idSchema.optional().describe('Category ID — use list_categories'),
+      extra_category_ids: extraCategoryIdsSchema.optional().describe('Categories every listed place is in beside category_id, which stays the main one and sets the map pin; repeating category_id here is dropped. Applied per extra_category_mode'),
+      extra_category_mode: extraCategoryModeSchema.optional().describe('How extra_category_ids applies: "replace" (the default) sets each place\'s extra categories to the list, [] clearing them; "add" adds the ids to each place\'s own; "remove" takes them off'),
       price: z.number().optional(),
       currency: z.string().length(3).optional(),
       transport_mode: z.enum(['walking', 'driving', 'cycling', 'transit', 'flight']).optional(),
@@ -524,8 +532,9 @@ export class PlacesMcp {
     access: { group: 'places', mode: 'write' },
   })
   async bulkUpdatePlaces(
-    { tripId, placeIds, category_id, price, currency, transport_mode, place_time, end_time, duration_minutes, notes, website, phone, image_url, description, stop_type, fill_percent }: {
-      tripId: number; placeIds: number[]; category_id?: number; price?: number; currency?: string;
+    { tripId, placeIds, category_id, extra_category_ids, extra_category_mode, price, currency, transport_mode, place_time, end_time, duration_minutes, notes, website, phone, image_url, description, stop_type, fill_percent }: {
+      tripId: number; placeIds: number[]; category_id?: number; extra_category_ids?: number[]; extra_category_mode?: ExtraCategoryMode;
+      price?: number; currency?: string;
       transport_mode?: 'walking' | 'driving' | 'cycling' | 'transit' | 'flight'; place_time?: string;
       end_time?: string; duration_minutes?: number; notes?: string; website?: string; phone?: string;
       image_url?: string | null; description?: string; stop_type?: RoadtripStopType | null;
@@ -536,7 +545,7 @@ export class PlacesMcp {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
 
-    const fields = { category_id, price, currency, transport_mode, place_time, end_time, duration_minutes, notes, website, phone, image_url, description, stop_type, fill_percent };
+    const fields = { category_id, extra_category_ids, extra_category_mode, price, currency, transport_mode, place_time, end_time, duration_minutes, notes, website, phone, image_url, description, stop_type, fill_percent };
     if (Object.values(fields).every(v => v === undefined)) {
       return { content: [{ type: 'text' as const, text: 'Provide at least one field to update.' }], isError: true };
     }

@@ -114,9 +114,9 @@ export default function CollectionFilterBar({
     }),
   ]
 
-  const catTotal = categoryOptions.reduce((n, c) => n + c.count, 0)
+  // Not the sum of the options: a place with extra categories is counted under each of them.
   const catOpts: Opt[] = [
-    { key: 'all', label: t('common.all'), count: catTotal },
+    { key: 'all', label: t('common.all'), count: counts.all },
     ...categoryOptions.map(c => {
       const Icon = getCategoryIcon(c.icon ?? undefined)
       return { key: c.id, label: c.name, icon: <Icon size={13} style={{ color: c.color ?? undefined }} />, count: c.count }

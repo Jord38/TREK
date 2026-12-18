@@ -1,4 +1,4 @@
-// FE-COLLECTIONS-MODEL-001 to FE-COLLECTIONS-MODEL-030
+// FE-COLLECTIONS-MODEL-001 to FE-COLLECTIONS-MODEL-047
 // Pure-function tests for the Collections page data-shaping helpers. No React,
 // no network — plain vitest over collectionsModel.ts.
 import type { CollectionPlace, CollectionStatus } from '@trek/shared';
@@ -30,6 +30,7 @@ interface PlaceLike {
   name: string;
   status: CollectionStatus;
   category_id?: number | null;
+  extra_category_ids?: number[];
   category?: CatLike | null;
   lat?: number | null;
   lng?: number | null;
@@ -82,6 +83,17 @@ describe('collectionsModel', () => {
       ];
       const out = filterPlaces(places, 'all', '', 5);
       expect(out.map(p => p.id)).toEqual([1, 3]);
+    });
+
+    it('FE-COLLECTIONS-MODEL-045: category filter also keeps a place that carries the category as an extra', () => {
+      const places = [
+        cp({ id: 1, name: 'A', status: 'idea', category_id: 5, extra_category_ids: [7] }),
+        cp({ id: 2, name: 'B', status: 'idea', category_id: 7 }),
+        cp({ id: 3, name: 'C', status: 'idea', category_id: 5, extra_category_ids: [8] }),
+        cp({ id: 4, name: 'D', status: 'idea', category_id: null }),
+      ];
+      const out = filterPlaces(places, 'all', '', 7);
+      expect(out.map(p => p.id)).toEqual([1, 2]);
     });
 
     it('FE-COLLECTIONS-MODEL-036: rating filter keeps places whose average is >= the floor (#1435)', () => {
@@ -309,6 +321,27 @@ describe('collectionsModel', () => {
         cp({ id: 1, name: 'A', status: 'idea', category_id: 8, category: { id: 8, name: 'Misc', color: null, icon: null } }),
       ];
       expect(presentCategories(places)[0]).toMatchObject({ id: 8, name: 'Misc', color: null, icon: null, count: 1 });
+    });
+
+    it('FE-COLLECTIONS-MODEL-046: a category used only as an extra is offered, each count being what its filter keeps', () => {
+      const sights = { id: 1, name: 'Sights', color: '#111', icon: 'landmark' };
+      const cars = { id: 7, name: 'Cars', color: '#222', icon: 'car' };
+      const places = [
+        cp({ id: 1, name: 'A', status: 'idea', category_id: 1, category: sights, extra_category_ids: [7] }),
+        cp({ id: 2, name: 'B', status: 'idea', category_id: 1, category: sights }),
+      ];
+      const out = presentCategories(places, [sights, cars]);
+      expect(out).toEqual([
+        { id: 7, name: 'Cars', color: '#222', icon: 'car', count: 1 },
+        { id: 1, name: 'Sights', color: '#111', icon: 'landmark', count: 2 },
+      ]);
+      for (const option of out) expect(filterPlaces(places, 'all', '', option.id)).toHaveLength(option.count);
+    });
+
+    it('FE-COLLECTIONS-MODEL-047: a place counts once per category, and an extra the palette does not name is left out', () => {
+      const cars = { id: 7, name: 'Cars', color: '#222', icon: 'car' };
+      const places = [cp({ id: 1, name: 'A', status: 'idea', category_id: 7, category: cars, extra_category_ids: [7, 99] })];
+      expect(presentCategories(places, [cars])).toEqual([{ id: 7, name: 'Cars', color: '#222', icon: 'car', count: 1 }]);
     });
   });
 

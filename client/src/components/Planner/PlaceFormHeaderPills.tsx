@@ -1,14 +1,14 @@
 import { Loader2, MapPin, Navigation, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Category, Place } from '../../types';
-import { safeHexColor } from '../../utils/safeColor';
 import type { StopKind } from '../Roadtrip/stopKinds';
-import { getCategoryIcon } from '../shared/categoryIcons';
 import { PillSelect } from '../shared/dialogParts';
 import { PILL } from '../shared/DialogShell';
 import { NavigationMenu } from '../shared/NavigationMenu';
 import { Tooltip } from '../shared/Tooltip';
+import { CategoryGlyph, ExtraCategoriesPill } from './PlaceExtraCategoriesPill';
 import { getNavigationTargets, openNavigationTarget } from './placeNavigation';
+import type { PlaceCategoryField } from './usePlaceForm';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -27,15 +27,14 @@ interface NewCategoryRow {
 
 /**
  * The head band's pill row. The category to pick, with a round + beside it that
- * turns the two into a field for a new one; for a stop on a drive, its kind in
- * place of both. Then where the picked place came from, and a spinner while a
- * pick is still being looked up.
+ * turns the two into a field for a new one and the extra categories after it; for a
+ * stop on a drive, its kind in place of all of them. Then where the picked place came
+ * from, and a spinner while a pick is still being looked up.
  */
 export function HeaderPills({
   kind,
   categories,
-  categoryId,
-  onCategory,
+  field,
   newCategory,
   pickedSource,
   busy,
@@ -45,8 +44,7 @@ export function HeaderPills({
 }: {
   kind?: StopKind;
   categories: Category[] | null;
-  categoryId: string;
-  onCategory: (id: string) => void;
+  field: PlaceCategoryField;
   newCategory: NewCategoryRow;
   pickedSource: string | null;
   busy: boolean;
@@ -75,16 +73,13 @@ export function HeaderPills({
   };
   const options = [
     { value: '', ...noCategory },
-    ...(categories || []).map((c) => {
-      const Icon = getCategoryIcon(c.icon);
-      // A string like form.category_id, so the picked option hands back the same
-      // kind of value the form already keeps.
-      return {
-        value: String(c.id),
-        label: c.name,
-        icon: <Icon size={13} strokeWidth={2.2} style={{ color: safeHexColor(c.color, '') || 'var(--text-muted)' }} />,
-      };
-    }),
+    // A string like form.category_id, so the picked option hands back the same
+    // kind of value the form already keeps.
+    ...(categories || []).map((c) => ({
+      value: String(c.id),
+      label: c.name,
+      icon: <CategoryGlyph category={c} />,
+    })),
   ];
 
   let lead: ReactNode;
@@ -102,8 +97,8 @@ export function HeaderPills({
       <>
         <PillSelect
           label={t('places.formCategory')}
-          value={categoryId}
-          onChange={onCategory}
+          value={field.categoryId}
+          onChange={field.onCategory}
           options={options}
           fallback={noCategory}
         />
@@ -118,6 +113,7 @@ export function HeaderPills({
             <Plus size={13} strokeWidth={2.4} />
           </button>
         </Tooltip>
+        <ExtraCategoriesPill categories={categories || []} field={field} t={t} />
       </>
     );
   }

@@ -11,7 +11,7 @@ import { resetAllStores, seedStore } from '../../../helpers/store'
 import type { MTripShellApi, TripPlanner } from '../../../../src/mobile/screens/trip/MTripShell'
 import type { AssignmentsMap, Category, Day, Place } from '../../../../src/types'
 
-// FE-MOB-PBROW-001 to FE-MOB-PBROW-036
+// FE-MOB-PBROW-001 to FE-MOB-PBROW-039
 
 const CATEGORIES = [
   { id: 1, name: 'Sights', color: '#123456', icon: 'landmark' },
@@ -159,14 +159,17 @@ describe('MPlacesBrowser', () => {
     fireEvent.click(catBtn)
     expect(catBtn).toHaveAttribute('aria-expanded', 'true')
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sights' }))
-    expect([...useTripStore.getState().placesCategoryFilter]).toEqual(['1'])
-    expect(screen.getByRole('checkbox', { name: 'Sights' })).toHaveAttribute('aria-checked', 'true')
+    const sights = screen.getByRole('checkbox', { name: 'Sights' })
+    fireEvent.click(sights)
+    expect([...useTripStore.getState().placesCategoryFilter]).toEqual([['1', 'shown']])
+    expect(sights).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByText('Louvre')).toBeInTheDocument()
     expect(screen.queryByText('Eiffel Tower')).not.toBeInTheDocument()
     expect(catBtn).toHaveTextContent('1')
 
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Sights' }))
+    fireEvent.click(sights)
+    expect([...useTripStore.getState().placesCategoryFilter]).toEqual([['1', 'hidden']])
+    fireEvent.click(sights)
     expect(useTripStore.getState().placesCategoryFilter.size).toBe(0)
   })
 
@@ -227,7 +230,7 @@ describe('MPlacesBrowser', () => {
     renderBrowser()
     fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'No Category' }))
-    expect([...useTripStore.getState().placesCategoryFilter]).toEqual(['uncategorized'])
+    expect([...useTripStore.getState().placesCategoryFilter]).toEqual([['uncategorized', 'shown']])
     expect(screen.getByText('Eiffel Tower')).toBeInTheDocument()
     expect(screen.queryByText('Louvre')).not.toBeInTheDocument()
   })
@@ -304,7 +307,7 @@ describe('MPlacesBrowser', () => {
 
     expect(screen.getByRole('dialog', { name: 'Change category' })).toBeInTheDocument()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Food' })) })
-    expect(planner.confirmChangeCategory).toHaveBeenCalledWith([1], 2)
+    expect(planner.confirmChangeCategory).toHaveBeenCalledWith([1], { mode: 'main', categoryId: 2 })
     expect(screen.queryByText(/places.selectionCount/)).not.toBeInTheDocument()
   })
 
@@ -513,5 +516,58 @@ describe('MPlacesBrowser', () => {
     expect(screen.getByText('places.count:2')).toBeInTheDocument()
     expect(screen.getByText('places.selectionCount:2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'common.selectAll' })).toBeInTheDocument()
+  })
+
+  it('FE-MOB-PBROW-037: a category row cycles neutral, shown, hidden and back', () => {
+    renderBrowser()
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const sights = screen.getByRole('checkbox', { name: 'Sights' })
+    const seen: Array<[string | null, string | null]> = []
+    for (let tap = 0; tap < 4; tap++) {
+      seen.push([sights.getAttribute('data-state'), sights.getAttribute('aria-checked')])
+      if (tap < 3) fireEvent.click(sights)
+    }
+    expect(seen).toEqual([
+      ['neutral', 'false'],
+      ['shown', 'true'],
+      ['hidden', 'false'],
+      ['neutral', 'false'],
+    ])
+    // The hidden row says so to a screen reader; the others do not.
+    fireEvent.click(sights)
+    fireEvent.click(sights)
+    expect(within(sights).getByText('Hidden')).toHaveClass('sr-only')
+    fireEvent.click(sights)
+    expect(within(sights).queryByText('Hidden')).not.toBeInTheDocument()
+  })
+
+  it('FE-MOB-PBROW-038: hiding a category drops places carrying it as an extra from the list and the count', () => {
+    const cars = { id: 3, name: 'Cars', color: '#ef4444', icon: 'car' } as unknown as Category
+    const daikoku = place({ id: 5, name: 'Daikoku', category_id: 1, extra_category_ids: [3] })
+    const temple = place({ id: 6, name: 'Temple', category_id: 1 })
+    renderBrowser(makePlanner({ places: [daikoku, temple], categories: [...CATEGORIES, cars], assignments: {} } as Partial<TripPlanner>))
+    expect(screen.getByText('places.count:2')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    const carsRow = screen.getByRole('checkbox', { name: 'Cars' })
+    fireEvent.click(carsRow)
+    fireEvent.click(carsRow)
+
+    expect(screen.getByText('places.count:1')).toBeInTheDocument()
+    expect(screen.queryByText('Daikoku')).not.toBeInTheDocument()
+    expect(screen.getByText('Temple')).toBeInTheDocument()
+  })
+
+  it('FE-MOB-PBROW-039: the filter panel shows the hint, and "1 hidden" once a category is hidden', () => {
+    renderBrowser()
+    fireEvent.click(screen.getByRole('button', { name: 'places.filters' }))
+    expect(screen.getByText('Pick once to show, again to hide')).toBeInTheDocument()
+    expect(screen.queryByText('1 hidden')).not.toBeInTheDocument()
+
+    const sights = screen.getByRole('checkbox', { name: 'Sights' })
+    fireEvent.click(sights)
+    expect(screen.queryByText('1 hidden')).not.toBeInTheDocument()
+    fireEvent.click(sights)
+    expect(screen.getByText('1 hidden')).toBeInTheDocument()
   })
 })

@@ -4,6 +4,7 @@ import type { StoreApi } from 'zustand'
 import type { TripStoreState } from '../tripStore'
 import type { Place, Assignment } from '../../types'
 import { getApiErrorMessage } from '../../types'
+import { resolveBulkPlacePatch, type BulkPlacePatch } from '../../utils/placeCategories'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -17,7 +18,7 @@ export interface PlacesSlice {
   ratePlace: (tripId: number | string, placeId: number, rating: number | null) => Promise<Place>
   deletePlace: (tripId: number | string, placeId: number) => Promise<{ success?: boolean; tourPlaceIds?: number[] }>
   deletePlacesMany: (tripId: number | string, placeIds: number[]) => Promise<{ deleted?: number[]; count?: number; tourPlaceIds?: number[] }>
-  updatePlacesMany: (tripId: number | string, placeIds: number[], patch: Partial<Place>) => Promise<void>
+  updatePlacesMany: (tripId: number | string, placeIds: number[], patch: BulkPlacePatch) => Promise<void>
 }
 
 /**
@@ -184,9 +185,12 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
   updatePlacesMany: async (tripId, placeIds, patch) => {
     if (placeIds.length === 0) return
     try {
-      await placeRepo.updateMany(tripId, placeIds, patch as Record<string, unknown>)
       const idSet = new Set(placeIds)
+      await placeRepo.updateMany(tripId, placeIds, patch, get().places.filter(p => idSet.has(p.id)))
       set(state => {
+        const changes = new Map(state.places.filter(p => idSet.has(p.id)).map(p => [p.id, resolveBulkPlacePatch(p, patch)]))
+        // The embedded copy carries no extras, so it takes its pool place's result.
+        const changeOf = (place: Assignment['place']) => changes.get(place.id) ?? resolveBulkPlacePatch(place, patch)
         // Patch both the place pool and the embedded place on each day assignment
         // (preserving the assignment's own place_time/end_time) so itinerary cards
         // reflect the change immediately, like single updatePlace does.
@@ -195,13 +199,13 @@ export const createPlacesSlice = (set: SetState, get: GetState): PlacesSlice => 
         for (const [dayId, items] of Object.entries(state.assignments)) {
           if (items.some((a: Assignment) => a.place?.id != null && idSet.has(a.place.id))) {
             updatedAssignments[dayId] = items.map((a: Assignment) =>
-              a.place?.id != null && idSet.has(a.place.id) ? { ...a, place: { ...a.place, ...patch } } : a
+              a.place?.id != null && idSet.has(a.place.id) ? { ...a, place: { ...a.place, ...changeOf(a.place) } } : a
             )
             changed = true
           }
         }
         return {
-          places: state.places.map(p => idSet.has(p.id) ? { ...p, ...patch } : p),
+          places: state.places.map(p => idSet.has(p.id) ? { ...p, ...changes.get(p.id) } : p),
           ...(changed ? { assignments: updatedAssignments } : {}),
         }
       })

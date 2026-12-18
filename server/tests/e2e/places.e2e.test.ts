@@ -30,6 +30,7 @@ import { PlacesModule } from '../../src/nest/places/places.module';
 import { PlacesService } from '../../src/nest/places/places.service';
 import { RealtimeModule } from '../../src/nest/realtime/realtime.module';
 import { RealtimeService } from '../../src/nest/realtime/realtime.service';
+import { addExtraCategories, makeCategory } from '../helpers/factories/places';
 import { countRows, deleteRows, findRow, findRows, insertRow, insertRows, upsertRow } from '../helpers/factories/rows';
 import { makeTour } from '../helpers/factories/tours';
 import { makeUser } from '../helpers/factories/users';
@@ -246,6 +247,60 @@ describe('Places e2e (real auth guard + temp SQLite)', () => {
       .send({ ids: [1] });
     expect(noField.status).toBe(400);
     expect(noField.body).toEqual({ error: 'Provide at least one field to update' });
+  });
+
+  it("bulk-update: extra_category_ids alone is a field to act on, and add mode keeps each place's own extras", async () => {
+    const cars = (await makeCategory(orm, { name: 'Cars' })).id;
+    const nature = (await makeCategory(orm, { name: 'Nature' })).id;
+    const onsen = (await makeCategory(orm, { name: 'Onsen' })).id;
+    await insertRows(orm, Places, [
+      { id: 1, trip: 5, name: 'Daikoku PA' },
+      { id: 2, trip: 5, name: 'Hakone' },
+    ]);
+    await addExtraCategories(orm, 1, [cars]);
+    await addExtraCategories(orm, 2, [nature]);
+
+    const res = await request(server)
+      .post('/api/trips/5/places/bulk-update')
+      .set('Cookie', sessionCookie(1))
+      .send({ ids: [1, 2], extra_category_ids: [onsen], extra_category_mode: 'add' });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ updated: [1, 2], count: 2 });
+    const extrasOf = async (id: number) =>
+      (await request(server).get(`/api/trips/5/places/${id}`).set('Cookie', sessionCookie(1))).body.place
+        .extra_category_ids;
+    expect(await extrasOf(1)).toEqual([cars, onsen]);
+    expect(await extrasOf(2)).toEqual([nature, onsen]);
+  });
+
+  it('PUT :id with the main category as a string, as the place form sends it, still drops it from the extras', async () => {
+    const cars = (await makeCategory(orm, { name: 'Cars' })).id;
+    const food = (await makeCategory(orm, { name: 'Food' })).id;
+    await insertRow(orm, Places, { id: 1, trip: 5, name: 'Daikoku PA' });
+
+    const res = await request(server)
+      .put('/api/trips/5/places/1')
+      .set('Cookie', sessionCookie(1))
+      .send({ category_id: String(cars), extra_category_ids: [cars, food] });
+
+    expect(res.status).toBe(200);
+    const got = await request(server).get('/api/trips/5/places/1').set('Cookie', sessionCookie(1));
+    expect(got.body.place.category_id).toBe(cars);
+    expect(got.body.place.extra_category_ids).toEqual([food]);
+  });
+
+  it('bulk-update: an unknown extra_category_mode is a 400', async () => {
+    const cars = (await makeCategory(orm, { name: 'Cars' })).id;
+    await insertRow(orm, Places, { id: 1, trip: 5, name: 'Daikoku PA' });
+
+    const res = await request(server)
+      .post('/api/trips/5/places/bulk-update')
+      .set('Cookie', sessionCookie(1))
+      .send({ ids: [1], extra_category_ids: [cars], extra_category_mode: 'toggle' });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toMatch(/^extra_category_mode: /);
   });
 
   it('import/google-list forwards a boolean enrich flag as the client sends it', async () => {

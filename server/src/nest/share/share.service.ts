@@ -418,6 +418,11 @@ export class ShareService {
         image_url: rewritePlacePhotoUrl(p.image_url, token),
         website: publicHttpUrl(p.website),
       }));
+      const extrasByPlace: Record<number, number[]> = {};
+      for (const { place_id, category_id } of await this.categories.listPlaceExtras(places.map((p) => p.id))) {
+        (extrasByPlace[place_id] ??= []).push(category_id);
+      }
+      for (const p of places) p.extra_category_ids = extrasByPlace[p.id] ?? [];
     }
 
     // Bookings — reservations carry per-day positions so the client can render

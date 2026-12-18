@@ -3,7 +3,7 @@ import {
   filterPool, firstPlannedDayNumbers, matchesSearch,
   plannedPlaceIds,
 } from './placesBrowserModel'
-import { matchesCategoryFilter } from '../../../../utils/placesFilter'
+import { matchesCategoryFilter, type CategoryFilterMode } from '../../../../utils/placesFilter'
 import type { AssignmentsMap, Day, Place } from '../../../../types'
 
 const mkPlace = (id: number, over: Partial<Place> = {}): Place =>
@@ -12,7 +12,7 @@ const mkPlace = (id: number, over: Partial<Place> = {}): Place =>
 describe('placesBrowserModel — planned pool', () => {
   const places = [mkPlace(1), mkPlace(2), mkPlace(3)]
   const plannedIds = new Set([1, 3]) // 1 and 3 are assigned to a day
-  const noCats = new Set<string>()
+  const noCats = new Map<string, CategoryFilterMode>()
 
   it('MOBILE-POOL-planned: keeps only planned places', () => {
     const out = filterPool(places, { filter: 'planned', categoryFilters: noCats, search: '', plannedIds })
@@ -93,20 +93,20 @@ describe('placesBrowserModel — assignment lookups', () => {
 
 describe('placesBrowserModel — predicates', () => {
   it('FE-MOB-PMODEL-007: an empty category set matches everything', () => {
-    expect(matchesCategoryFilter(mkPlace(1), new Set())).toBe(true)
-    expect(matchesCategoryFilter(mkPlace(2, { category_id: 4 }), new Set())).toBe(true)
+    expect(matchesCategoryFilter(mkPlace(1), new Map())).toBe(true)
+    expect(matchesCategoryFilter(mkPlace(2, { category_id: 4 }), new Map())).toBe(true)
   })
 
   it('FE-MOB-PMODEL-008: a category set matches on the stringified id', () => {
-    const filters = new Set(['4'])
+    const filters = new Map<string, CategoryFilterMode>([['4', 'shown']])
     expect(matchesCategoryFilter(mkPlace(1, { category_id: 4 }), filters)).toBe(true)
     expect(matchesCategoryFilter(mkPlace(2, { category_id: 5 }), filters)).toBe(false)
     expect(matchesCategoryFilter(mkPlace(3), filters)).toBe(false)
   })
 
   it('FE-MOB-PMODEL-009: places without a category need the uncategorized entry', () => {
-    expect(matchesCategoryFilter(mkPlace(1), new Set(['uncategorized']))).toBe(true)
-    expect(matchesCategoryFilter(mkPlace(2, { category_id: 4 }), new Set(['uncategorized']))).toBe(false)
+    expect(matchesCategoryFilter(mkPlace(1), new Map<string, CategoryFilterMode>([['uncategorized', 'shown']]))).toBe(true)
+    expect(matchesCategoryFilter(mkPlace(2, { category_id: 4 }), new Map<string, CategoryFilterMode>([['uncategorized', 'shown']]))).toBe(false)
   })
 
   it('FE-MOB-PMODEL-010: search is case-insensitive over name and address', () => {
@@ -129,12 +129,12 @@ describe('placesBrowserModel — tracks pool', () => {
   const plannedIds = new Set([1])
 
   it('FE-MOB-PMODEL-011: the tracks filter keeps only places carrying a geometry', () => {
-    const out = filterPool(places, { filter: 'tracks', categoryFilters: new Set(), search: '', plannedIds })
+    const out = filterPool(places, { filter: 'tracks', categoryFilters: new Map(), search: '', plannedIds })
     expect(out.map(p => p.id)).toEqual([1, 3])
   })
 
   it('FE-MOB-PMODEL-012: the tracks filter still honors category and search', () => {
-    const out = filterPool(places, { filter: 'tracks', categoryFilters: new Set(['4']), search: 'rid', plannedIds })
+    const out = filterPool(places, { filter: 'tracks', categoryFilters: new Map<string, CategoryFilterMode>([['4', 'shown']]), search: 'rid', plannedIds })
     expect(out.map(p => p.id)).toEqual([1])
   })
 
@@ -144,9 +144,9 @@ describe('placesBrowserModel — tracks pool', () => {
       mkPlace(2, { name: 'Fine', rating_avg: 3.2 }),
       mkPlace(3, { name: 'Unrated' }),
     ]
-    const out = filterPool(rated, { filter: 'all', categoryFilters: new Set(), ratingFilter: 3, search: '', plannedIds })
+    const out = filterPool(rated, { filter: 'all', categoryFilters: new Map(), ratingFilter: 3, search: '', plannedIds })
     expect(out.map(p => p.id)).toEqual([1, 2])
-    const all = filterPool(rated, { filter: 'all', categoryFilters: new Set(), search: '', plannedIds })
+    const all = filterPool(rated, { filter: 'all', categoryFilters: new Map(), search: '', plannedIds })
     expect(all.map(p => p.id)).toEqual([1, 2, 3])
   })
 

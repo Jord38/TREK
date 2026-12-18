@@ -464,6 +464,7 @@ export async function createPluginRpcHostParts(
     await createTestBudgetItemsRepo(db),
     { releaseValues: async () => [] } as never, // StorageReleaseService
     buildPlaceImportService(),
+    { byPlaceIds: async () => ({}), write: async () => undefined } as never, // PlaceExtraCategoriesService
   );
   // After places: copying saved places into a trip runs the places journey hook.
   const collections = new CollectionsService(
@@ -534,6 +535,7 @@ export async function createPluginRpcHostParts(
     await createTestUnitOfWork(db),
     (await sharedTestOrm(db)).em,
     new SettingsService(await createTestUnitOfWork(db), appSettings, await createTestSettingsRepo(db), membership),
+    { copy: async () => undefined } as never, // PlaceExtraCategoriesService: a copied trip's extras have their own suite
   );
   // Plan 4 Task 4: UserCleanupService's UC1 now goes through a directly-injected
   // EntityManager (MaintenanceRepository.deletePluginUserData), not DatabaseService.

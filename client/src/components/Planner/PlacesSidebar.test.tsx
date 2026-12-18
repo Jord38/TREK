@@ -1,4 +1,4 @@
-// FE-COMP-PLACES-001 to FE-COMP-PLACES-015 + FE-PLANNER-SIDEBAR-016 to 067
+// FE-COMP-PLACES-001 to FE-COMP-PLACES-015 + FE-PLANNER-SIDEBAR-016 to 071
 import { render, screen, fireEvent, waitFor, act, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -1168,5 +1168,76 @@ describe('Category filter: places without a category', () => {
     render(<PlacesSidebar {...defaultProps} places={[withCat]} categories={[cat]} />);
     await openCategories(user);
     expect(screen.queryByRole('button', { name: 'No Category' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Category filter: three states', () => {
+  it('FE-PLANNER-SIDEBAR-068: a category cycles neutral, shown, hidden and back', async () => {
+    const user = userEvent.setup();
+    const cat = buildCategory({ name: 'Museum', color: '#3b82f6' });
+    render(<PlacesSidebar {...defaultProps} categories={[cat]} />);
+    await openCategories(user);
+    const row = screen.getByRole('button', { name: 'Museum' });
+    const states = [];
+    for (let i = 0; i < 4; i++) {
+      states.push([row.getAttribute('data-state'), row.getAttribute('aria-pressed')]);
+      if (i < 3) await user.click(row);
+    }
+    expect(states).toEqual([
+      ['neutral', 'false'],
+      ['shown', 'true'],
+      ['hidden', 'false'],
+      ['neutral', 'false'],
+    ]);
+    // The hidden row says so to a screen reader; neither of the others does.
+    await user.click(row);
+    await user.click(row);
+    expect(within(row).getByText('Hidden')).toHaveClass('sr-only');
+    await user.click(row);
+    expect(within(row).queryByText('Hidden')).not.toBeInTheDocument();
+  });
+
+  it('FE-PLANNER-SIDEBAR-069: hiding Cars takes a place with Cars as its extra off the list', async () => {
+    const user = userEvent.setup();
+    const attraction = buildCategory({ name: 'Attraction', color: '#3b82f6' });
+    const cars = buildCategory({ name: 'Cars', color: '#ef4444' });
+    const daikoku = buildPlace({ name: 'Daikoku', category_id: attraction.id, extra_category_ids: [cars.id], address: 'Yokohama' });
+    const temple = buildPlace({ name: 'Temple', category_id: attraction.id, address: 'Kyoto' });
+    render(<PlacesSidebar {...defaultProps} places={[daikoku, temple]} categories={[attraction, cars]} />);
+    expect(screen.getByText('Daikoku')).toBeInTheDocument();
+    await openCategories(user);
+    await user.click(screen.getByRole('button', { name: 'Cars' }));
+    await user.click(screen.getByRole('button', { name: 'Cars' }));
+    expect(screen.queryByText('Daikoku')).not.toBeInTheDocument();
+    expect(screen.getByText('Temple')).toBeInTheDocument();
+  });
+
+  it('FE-PLANNER-SIDEBAR-070: with only a hidden category the filter reads "1 hidden" and its badge counts it', async () => {
+    const user = userEvent.setup();
+    const cars = buildCategory({ name: 'Cars', color: '#ef4444' });
+    const museum = buildCategory({ name: 'Museum', color: '#3b82f6' });
+    render(<PlacesSidebar {...defaultProps} categories={[cars, museum]} />);
+    const trigger = screen.getByRole('button', { name: 'Categories' });
+    expect(trigger).not.toHaveTextContent(/\d/);
+    await openCategories(user);
+    await user.click(screen.getByRole('button', { name: 'Cars' }));
+    await user.click(screen.getByRole('button', { name: 'Cars' }));
+    // The tooltip is off while the list is open and the label is in it.
+    await user.click(trigger);
+    await user.unhover(trigger);
+    await user.hover(trigger);
+    expect(trigger).toHaveTextContent('1');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Categories: 1 hidden');
+  });
+
+  it('FE-PLANNER-SIDEBAR-071: the open list starts with the hint "Pick once to show, again to hide"', async () => {
+    const user = userEvent.setup();
+    const cat = buildCategory({ name: 'Museum', color: '#3b82f6' });
+    render(<PlacesSidebar {...defaultProps} categories={[cat]} />);
+    await openCategories(user);
+    const hint = screen.getByText('Pick once to show, again to hide');
+    const list = hint.closest('.trek-popover-enter') as HTMLElement;
+    expect(list.firstElementChild).toBe(hint);
+    expect(list).toContainElement(screen.getByRole('button', { name: 'Museum' }));
   });
 });

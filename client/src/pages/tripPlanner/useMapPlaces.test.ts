@@ -124,7 +124,7 @@ describe('useMapPlaces', () => {
 
   it('FE-TP-MAPPLACES-006: the category and rating filters the lists set narrow the markers too', () => {
     const rated = buildPlace({ id: 5, category_id: 7, rating_avg: 4.5 } as Partial<Place>)
-    seedStore(useTripStore, { placesCategoryFilter: new Set(['7']), placesRatingFilter: 4 })
+    seedStore(useTripStore, { placesCategoryFilter: new Map([['7', 'shown' as const]]), placesRatingFilter: 4 })
     const { result } = renderMapPlaces({ places: [museum, rated] })
 
     expect(ids(result.current.mapPlaces)).toEqual([5])

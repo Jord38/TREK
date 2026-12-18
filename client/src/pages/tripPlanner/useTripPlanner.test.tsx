@@ -637,14 +637,14 @@ describe('useTripPlanner — map derivations', () => {
   it('FE-TP-HOOK-027: the category filter honours the uncategorized bucket', async () => {
     seedTrip({
       places: [geo(1, { category_id: 3 }), geo(2, { category_id: null })],
-      placesCategoryFilter: new Set(['uncategorized']),
+      placesCategoryFilter: new Map([['uncategorized', 'shown' as const]]),
     })
 
     const { result } = await renderPlanner()
 
     expect(result.current.mapPlaces.map(p => p.id)).toEqual([2])
 
-    act(() => { useTripStore.setState({ placesCategoryFilter: new Set(['3']) }) })
+    act(() => { useTripStore.setState({ placesCategoryFilter: new Map([['3', 'shown' as const]]) }) })
     expect(result.current.mapPlaces.map(p => p.id)).toEqual([1])
   })
 
@@ -1556,7 +1556,7 @@ describe('useTripPlanner — place CRUD', () => {
     })
 
     const { result } = await renderPlanner()
-    await act(async () => { await result.current.confirmChangeCategory([1, 2, 3], 9) })
+    await act(async () => { await result.current.confirmChangeCategory([1, 2, 3], { mode: 'main', categoryId: 9 }) })
 
     expect(actions.updatePlacesMany).toHaveBeenCalledWith(42, [1, 2, 3], { category_id: 9 })
 
@@ -1570,10 +1570,10 @@ describe('useTripPlanner — place CRUD', () => {
     actions.updatePlacesMany.mockRejectedValue(new Error('denied'))
 
     const { result } = await renderPlanner()
-    await act(async () => { await result.current.confirmChangeCategory([], 1) })
+    await act(async () => { await result.current.confirmChangeCategory([], { mode: 'main', categoryId: 1 }) })
     expect(actions.updatePlacesMany).not.toHaveBeenCalled()
 
-    await act(async () => { await result.current.confirmChangeCategory([1], 1) })
+    await act(async () => { await result.current.confirmChangeCategory([1], { mode: 'main', categoryId: 1 }) })
     expect(toasts.some(t => t.message === 'denied')).toBe(true)
   })
 })

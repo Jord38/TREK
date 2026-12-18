@@ -185,7 +185,7 @@ beforeEach(() => {
     moved: false, toggle: vi.fn(), searchArea: vi.fn(), onViewportChange: vi.fn(),
   }
   useSettingsStore.setState(s => ({ settings: { ...s.settings, map_poi_pill_enabled: true } }))
-  seedStore(useTripStore, { places: [], placesFilter: 'all', placesCategoryFilter: new Set<string>(), placesRatingFilter: 'all' })
+  seedStore(useTripStore, { places: [], placesFilter: 'all', placesCategoryFilter: new Map(), placesRatingFilter: 'all' })
 })
 
 describe('MMapArea', () => {
@@ -519,7 +519,7 @@ describe('MMapArea', () => {
   it('FE-MOB-MAPAREA-024: stage pins are the stops of its chain, whatever the plan tab\'s declutter and filters hide', () => {
     // A pump hidden from the day lists, and a category filter set in the places browser.
     const pump = buildPlace({ id: 12, stop_type: 'fuel', category_id: 3 } as Partial<Place>)
-    seedStore(useTripStore, { placesFilter: 'unplanned', placesCategoryFilter: new Set(['9']) })
+    seedStore(useTripStore, { placesFilter: 'unplanned', placesCategoryFilter: new Map([['9', 'shown' as const]]) })
     const planner = stagePlanner(3)
     seedStore(useTripStore, { places: [buildPlace({ id: 11, category_id: 4 }), pump, buildPlace({ id: 99 })] })
     // The plan tab's list after "all days" twice and a chip tap: its declutter still names
@@ -763,7 +763,7 @@ describe('MMapArea', () => {
     seedStore(useTripStore, {
       places: [buildPlace({ id: 11 }), hotel, pump, buildPlace({ id: 99 })],
       placesFilter: 'unplanned',
-      placesCategoryFilter: new Set(['9']),
+      placesCategoryFilter: new Map([['9', 'shown' as const]]),
     })
     const planner = {
       ...base,

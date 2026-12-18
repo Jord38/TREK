@@ -1,4 +1,4 @@
-// FE-COMP-COLFILTERBAR-001 to FE-COMP-COLFILTERBAR-008
+// FE-COMP-COLFILTERBAR-001 to FE-COMP-COLFILTERBAR-010
 import React from 'react';
 import { render, screen, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -115,6 +115,19 @@ describe('CollectionFilterBar', () => {
 
     expect(onCategoryFilter).toHaveBeenCalledTimes(1);
     expect(onCategoryFilter).toHaveBeenCalledWith(1);
+  });
+
+  it('FE-COMP-COLFILTERBAR-010: the category All counts each place once, though a place sits under two categories', async () => {
+    const user = userEvent.setup();
+    const categoryOptions: CategoryOption[] = [
+      { id: 1, name: 'Food', color: '#f00', icon: null, count: 2 },
+      { id: 7, name: 'Cars', color: '#00f', icon: null, count: 2 },
+    ];
+    render(<Harness {...makeProps({ categoryOptions, counts: { all: 3, idea: 1, want: 1, visited: 1 } })} />);
+
+    await user.click(screen.getAllByRole('button', { name: 'All' })[1]);
+    const all = within(screen.getByRole('listbox')).getByRole('option', { name: /^All/ });
+    expect(within(all).getByText('3')).toBeInTheDocument();
   });
 
   it('FE-COMP-COLFILTERBAR-007: clicking the Select button calls onToggleSelect', async () => {

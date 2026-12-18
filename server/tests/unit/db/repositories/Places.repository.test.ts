@@ -117,7 +117,10 @@ describe('PlacesRepository.findWithTagsAndRatings — parity with the legacy get
       tags: sortByField(row.tags as Record<string, unknown>[], 'id'),
     });
 
-    expect(normalize(result as unknown as Record<string, unknown>)).toEqual(normalize(legacy));
+    // The extra categories came after the legacy statement; this place has none.
+    expect(normalize(result as unknown as Record<string, unknown>)).toEqual(
+      normalize({ ...legacy, extra_category_ids: [] }),
+    );
   });
 });
 

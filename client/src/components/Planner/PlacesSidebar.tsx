@@ -90,7 +90,7 @@ const PlacesSidebar = React.memo(function PlacesSidebar(props: PlacesSidebarProp
           count={selectedIds.size}
           categories={categories}
           onClose={() => setCategoryPickerOpen(false)}
-          onPick={(catId) => { onBulkChangeCategory?.(Array.from(selectedIds), catId); setCategoryPickerOpen(false); exitSelectMode() }}
+          onPick={(pick) => { onBulkChangeCategory?.(Array.from(selectedIds), pick); setCategoryPickerOpen(false); exitSelectMode() }}
         />
       )}
       {collectionsEnabled && (

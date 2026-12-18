@@ -121,7 +121,7 @@ describe('WS wire envelope', () => {
     const frames = await connect(createEphemeralToken(user.id, 'ws')!);
     try {
       const msg = await frames.next();
-      expect(Object.keys(msg).sort()).toEqual(['socketId', 'type', 'version']);
+      expect(Object.keys(msg).sort()).toEqual(['build', 'socketId', 'type', 'version']);
       expect(msg.type).toBe('welcome');
       expect(typeof msg.socketId).toBe('number');
       // Added beside the id, never instead of it: a client from before reads

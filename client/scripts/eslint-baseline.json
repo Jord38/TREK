@@ -1,7 +1,7 @@
 {
   "src": {
     "@typescript-eslint/no-non-null-assertion": 375,
-    "@typescript-eslint/no-misused-promises": 843,
+    "@typescript-eslint/no-misused-promises": 841,
     "no-console": 88,
     "complexity": 217,
     "@typescript-eslint/no-explicit-any": 144,

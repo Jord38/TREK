@@ -22,8 +22,8 @@ export interface MatchCandidate {
   googleFtid: string | null;
 }
 
-export type MatchReason = 'id' | 'name' | 'core' | 'core-far' | 'part';
-export type HintKind = 'same-name-far' | 'similar-nearby' | 'next-to';
+type MatchReason = 'id' | 'name' | 'core' | 'core-far' | 'part';
+type HintKind = 'same-name-far' | 'similar-nearby' | 'next-to';
 
 export interface ListMatch {
   bucket: 'new' | 'check' | 'existing';
@@ -31,14 +31,14 @@ export interface ListMatch {
   hint: { kind: HintKind; placeId: number; name: string; distanceM: number } | null;
 }
 
-export const SAME_NAME_MAX_M = 2000;
-export const SAME_CORE_MAX_M = 1000;
-export const CHECK_CORE_MAX_M = 3000;
-export const PART_MAX_M = 500;
-export const PART_MIN_CHARS = 4;
+const SAME_NAME_MAX_M = 2000;
+const SAME_CORE_MAX_M = 1000;
+const CHECK_CORE_MAX_M = 3000;
+const PART_MAX_M = 500;
+const PART_MIN_CHARS = 4;
 /** Below this share of the longer core, a contained name is a different place nearby ("Round One" in "Round One Stadium Sennichimae"). */
-export const PART_MIN_SHARE = 0.6;
-export const NEXT_TO_MAX_M = 25;
+const PART_MIN_SHARE = 0.6;
+const NEXT_TO_MAX_M = 25;
 
 const EARTH_RADIUS_M = 6_371_000;
 

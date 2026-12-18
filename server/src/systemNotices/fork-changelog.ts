@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export const FORK_CHANGELOG_LIVE_KEY_PREFIX = 'fork_changelog_live:';
-export const FORK_CHANGELOG_NOTICE_PREFIX = 'fork-changelog:';
+const FORK_CHANGELOG_NOTICE_PREFIX = 'fork-changelog:';
 
 // Above TREK's release notes (110), below the welcome tour (120).
 const FORK_CHANGELOG_PRIORITY = 115;

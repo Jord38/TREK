@@ -136,7 +136,7 @@ const places: TranslationStrings = {
   'places.removeExtraCategory': '{name} verwijderen',
   'places.bulkCategoryMain': 'Hoofdcategorie',
   'places.bulkCategoryAdd': 'Toevoegen',
-  'places.bulkCategoryRemove': 'Verwijderen',
+  'places.bulkCategoryRemove': 'Weghalen',
   'places.openInMaps': 'Openen in kaarten',
   'places.categoryNamePlaceholder': 'Categorienaam',
   'places.formTime': 'Tijd',
